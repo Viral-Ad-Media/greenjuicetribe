@@ -19,7 +19,13 @@ export function isAdminEmail(email: string | null | undefined) {
   return !!email && adminEmails.includes(email.toLowerCase());
 }
 
+// BETTER_AUTH_URL wins; on Vercel fall back to the production domain so sign-in still works.
+const baseURL =
+  process.env.BETTER_AUTH_URL ??
+  (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : undefined);
+
 export const auth = betterAuth({
+  baseURL,
   database: drizzleAdapter(db, {
     provider: "pg",
     schema: {

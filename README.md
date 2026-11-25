@@ -11,7 +11,7 @@ The greenjuicetribe.com site, rebuilt from WordPress with **Next.js 16, Tailwind
 ```bash
 npm install
 cp .env.example .env.local   # fill in DATABASE_URL, BETTER_AUTH_SECRET, ADMIN_EMAILS
-npm run db:push              # create the tables in Neon
+npm run db:migrate           # create the tables
 npm run db:seed              # load the articles from content/ into the database
 npm run dev
 ```
@@ -31,10 +31,12 @@ Then open http://localhost:3000/sign-in/, choose **Create the admin account** wi
 
 ### Deploying (Vercel)
 
-1. Import this repo in Vercel. The Neon integration can create the database and set `DATABASE_URL` for you.
-2. Add the other environment variables.
-3. Run `npm run db:push && npm run db:seed` once against the production database, from your machine with the production `DATABASE_URL`.
+1. Import this repo in Vercel and add the Neon integration (it sets `DATABASE_URL` and `DATABASE_URL_UNPOOLED`).
+2. Add `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `ADMIN_EMAILS` and `NEXT_PUBLIC_SITE_URL`.
+3. Deploy. The `vercel-build` script runs the database migrations, loads the articles **only if the database is empty**, then builds. Public pages render at request time, so a build never depends on what's in the database.
 4. Point the domain at Vercel.
+
+Schema changes: edit `src/db/schema.ts`, run `npm run db:generate`, and commit the new file in `drizzle/`. The next deploy applies it.
 
 ## Content
 

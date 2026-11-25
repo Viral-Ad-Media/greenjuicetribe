@@ -3,7 +3,8 @@ import Link from "next/link";
 import { PostGrid } from "@/components/post-card";
 import { getPublishedPosts } from "@/lib/content";
 
-export const revalidate = 300;
+// Rendered per request so the build never needs the database (and new posts show up immediately).
+export const dynamic = "force-dynamic";
 
 const TOPICS = [
   {

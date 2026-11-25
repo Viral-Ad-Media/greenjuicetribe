@@ -3,6 +3,8 @@
  *
  *   npm run db:seed            # insert anything missing, leave existing rows alone
  *   npm run db:seed -- --force # overwrite existing rows with the files in content/
+ *   tsx scripts/seed.ts --if-empty  # only seed a brand-new database (used by the Vercel build,
+ *                                   # so posts deleted in the admin never come back on deploy)
  */
 import { config } from "dotenv";
 config({ path: ".env.local" });
@@ -53,6 +55,15 @@ async function main() {
   const isLocal = /@(localhost|127\.0\.0\.1)[:/]/.test(url);
   const pool = isLocal ? new Pool({ connectionString: url }) : null;
   const db = (pool ? drizzlePg(pool, { schema }) : drizzleNeon(neon(url), { schema })) as NeonHttpDatabase<typeof schema>;
+
+  if (process.argv.includes("--if-empty")) {
+    const [existing] = await db.select({ id: posts.id }).from(posts).limit(1);
+    if (existing) {
+      console.log("Seed skipped: the database already has content.");
+      await pool?.end();
+      return;
+    }
+  }
 
   for (const c of CATEGORIES) {
     await db
