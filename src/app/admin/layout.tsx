@@ -1,29 +1,34 @@
-import Link from "next/link";
+import type { Metadata } from "next";
+import { ne } from "drizzle-orm";
 import { redirect } from "next/navigation";
+import { Suspense } from "react";
+import { db } from "@/db";
+import { posts } from "@/db/schema";
+import { analyzeMany, getSeoSettings } from "@/lib/admin";
 import { getAdminSession } from "@/lib/auth";
-import { SignOutButton } from "./sign-out-button";
+import { AdminShell } from "./_components/shell";
+import "./admin.css";
 
-export default async function AdminLayout({ children }: { children: React.ReactNode }) {
+export const metadata: Metadata = {
+  title: { default: "Dashboard ‹ Green Juice Tribe", template: "%s ‹ Green Juice Tribe" },
+  robots: { index: false, follow: false },
+};
+
+export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
   const session = await getAdminSession();
   if (!session) redirect("/sign-in/");
 
+  // Badge on the "SEO Report" menu: published posts under the publishing threshold.
+  const [rows, settings] = await Promise.all([db.select().from(posts).where(ne(posts.status, "trash")), getSeoSettings()]);
+  const blogPosts = rows.filter((r) => r.type === "post");
+  const scores = analyzeMany(blogPosts);
+  const alerts = blogPosts.filter((p) => p.status === "published" && (scores.get(p.id)?.score ?? 0) < settings.minScore).length;
+
   return (
-    <div className="flex flex-1 flex-col bg-white">
-      <header className="border-b border-leaf-100 bg-leaf-900 text-white">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3">
-          <div className="flex items-center gap-5 text-sm font-semibold">
-            <Link href="/admin/" className="font-display text-lg font-black">GJT Admin</Link>
-            <Link href="/admin/" className="text-leaf-100 hover:text-white">Content</Link>
-            <Link href="/admin/new/" className="text-leaf-100 hover:text-white">New</Link>
-            <Link href="/" target="_blank" className="text-leaf-100 hover:text-white">View site ↗</Link>
-          </div>
-          <div className="flex items-center gap-3 text-sm">
-            <span className="hidden text-leaf-100 sm:inline">{session.user.email}</span>
-            <SignOutButton />
-          </div>
-        </div>
-      </header>
-      <div className="mx-auto w-full max-w-6xl flex-1 px-4 py-8">{children}</div>
-    </div>
+    <Suspense>
+      <AdminShell user={{ name: session.user.name, email: session.user.email }} seoAlerts={alerts}>
+        {children}
+      </AdminShell>
+    </Suspense>
   );
 }

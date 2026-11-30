@@ -1,5 +1,6 @@
 import { marked } from "marked";
 import sanitizeHtml from "sanitize-html";
+import { isAffiliateHref } from "@/lib/seo/analyze";
 
 const AMAZON_TAG = process.env.NEXT_PUBLIC_AMAZON_TAG ?? "";
 
@@ -31,13 +32,14 @@ export function renderMarkdown(md: string): string {
     allowedSchemes: ["http", "https", "mailto"],
     transformTags: {
       a: (tagName, attribs) => {
-        const external = /^https?:\/\//.test(attribs.href ?? "");
-        return {
-          tagName,
-          attribs: external
-            ? { ...attribs, target: "_blank", rel: "nofollow sponsored noopener" }
-            : attribs,
-        };
+        const href = attribs.href ?? "";
+        const host = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://greenjuicetribe.com").replace(/^https?:\/\/(www\.)?/, "").replace(/\/.*$/, "");
+        const external = /^https?:\/\//.test(href) && !href.replace(/^https?:\/\/(www\.)?/, "").startsWith(host);
+        if (!external) return { tagName, attribs };
+        // Affiliate links stay nofollow/sponsored. Other external links (sources, studies) are
+        // dofollow, which the SEO panel's "dofollow external link" check expects.
+        const rel = isAffiliateHref(href) ? "nofollow sponsored noopener" : "noopener";
+        return { tagName, attribs: { ...attribs, target: "_blank", rel } };
       },
       img: (tagName, attribs) => ({ tagName, attribs: { ...attribs, loading: "lazy" } }),
     },

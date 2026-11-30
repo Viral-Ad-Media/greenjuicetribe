@@ -1,0 +1,43 @@
+import { and, eq } from "drizzle-orm";
+import { notFound, redirect } from "next/navigation";
+import { db } from "@/db";
+import { posts } from "@/db/schema";
+import { getSeoSettings, otherFocusKeywords, siteUrl } from "@/lib/admin";
+import { editPath } from "@/lib/admin-paths";
+import media from "@/generated/media.json";
+import { categoriesForEditor, categoryIdsFor } from "../_components/post-list";
+import { PostEditor } from "./post-editor";
+
+/** Server part of the Add New / Edit screens: loads the post and everything the editor needs. */
+export async function EditorPage({ type, id, searchParams }: { type: "post" | "page"; id?: string; searchParams?: Promise<Record<string, string | string[] | undefined>> }) {
+  const postId = id ? Number(id) : null;
+  if (id && !postId) notFound();
+  const [rows, categories, selected, settings, others] = await Promise.all([
+    postId ? db.select().from(posts).where(and(eq(posts.id, postId))).limit(1) : Promise.resolve([]),
+    categoriesForEditor(),
+    postId ? categoryIdsFor(postId) : Promise.resolve([] as number[]),
+    getSeoSettings(),
+    otherFocusKeywords(postId),
+  ]);
+  const post = rows[0];
+  if (postId && !post) notFound();
+  if (post && post.type !== type) redirect(editPath(post.type, post.id));
+  if (post?.status === "trash") redirect(`${type === "page" ? "/admin/pages/" : "/admin/posts/"}?post_status=trash&error=${encodeURIComponent("You can't edit an item in the Trash. Restore it first.")}`);
+  const q = searchParams ? await searchParams : {};
+  const flash = typeof q.message === "string" ? q.message : undefined;
+
+  return (
+    <PostEditor
+      key={post?.id ?? "new"}
+      type={type}
+      post={post}
+      categories={categories}
+      selectedCategories={selected}
+      media={media}
+      otherKeywords={others}
+      siteUrl={siteUrl}
+      settings={settings}
+      flash={flash}
+    />
+  );
+}
