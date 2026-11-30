@@ -9,7 +9,7 @@ import { quickDraft } from "./actions";
 import { IconChart, IconPage, IconPin, IconTag } from "./_components/icons";
 import { FlashNotices, SeoBadge } from "./_components/ui";
 
-export const metadata: Metadata = { title: "Dashboard" };
+export const metadata: Metadata = { title: { absolute: "Dashboard ‹ Green Juice Tribe" } };
 
 const fmt = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "UTC" });
 

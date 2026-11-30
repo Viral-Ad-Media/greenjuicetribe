@@ -4,13 +4,17 @@ excerpt: Twin gear (triturating) juicers press greens more thoroughly than any o
 categories: juicers, buying-guides
 date: 2026-09-03
 image: /uploads/2022/10/Green-Power-Twin-Gear-Juicer.jpg
+focus_keyword: "twin gear juicers"
+secondary_keywords: "triturating juicer"
+seo_title: "Twin Gear Juicers: 5 Best for Greens and Wheatgrass (2026)"
+seo_description: "The 5 best twin gear juicers of 2026 for leafy greens and wheatgrass, who should buy a triturating juicer, and which models are worth the money."
 ---
 
 Twin gear juicers, also called triturating juicers, use two interlocking gears that turn slowly toward each other. Produce is crushed and pressed between them, which gives exceptional yields from leafy greens, wheatgrass and herbs. These are the machines dedicated green juice drinkers often end up with.
 
 They're heavier, more expensive and slower to use than other juicers, so they make the most sense if you juice greens every day.
 
-## Quick picks
+## Quick picks: the best twin gear juicers
 
 | Juicer | Best for |
 |---|---|
@@ -22,7 +26,7 @@ They're heavier, more expensive and slower to use than other juicers, so they ma
 
 ## 1. Green Power Twin Gear Juicer
 
-![Green Power twin gear juicer](/uploads/2022/10/Green-Power-Twin-Gear-Juicer.jpg)
+![Green Power, one of the best twin gear juicers for wheatgrass](/uploads/2022/10/Green-Power-Twin-Gear-Juicer.jpg)
 
 A powerful twin-gear design with an excellent reputation for wheatgrass and greens, and very dry pulp.
 
@@ -70,8 +74,29 @@ A premium twin gear machine with a sturdy build, aimed at long-term daily use.
 
 [Check price on Amazon](amazon:Tribest GreenStar Gold GP-E1503)
 
-## Is a twin gear juicer right for you?
+## Are twin gear juicers right for you?
 
 **Yes, if** you juice greens or wheatgrass daily, care about yield, and don't mind spending extra time on prep and cleaning.
 
 **No, if** you mostly juice fruit and carrots, or you want speed. A [centrifugal juicer](/best-centrifugal-juicers-2023/) or a vertical [masticating juicer](/best-masticating-juicers-2026/) will be easier to live with.
+
+## How twin gear juicers work
+
+Twin gear juicers press produce between two gears that turn at a very low speed, often around 110 rpm. A triturating juicer grinds and presses at the same time, so fibrous greens give up far more juice than they would in a centrifugal machine. The pulp comes out very dry, which is a good sign that little juice is wasted. The trade-off is time: you feed produce slowly, and there are more parts to wash.
+
+## Tips for using a triturating juicer
+
+- **Alternate greens and hard produce.** A carrot or apple between handfuls of kale keeps the gears clear.
+- **Cut long fibers short.** Celery and kale stems should be about 1 inch long.
+- **Clean right away.** Rinse the gears and screen before pulp dries.
+- **Wash produce well.** Home juice isn't pasteurized. The [FDA's juice safety guidance](https://www.fda.gov/food/buy-store-serve-safe-food/what-you-need-know-about-juice-safety) explains why.
+
+## FAQ
+
+**Are twin gear juicers better than masticating juicers?** For greens and wheatgrass, yes, slightly. For everyday mixed juices, a single-auger slow juicer is easier and almost as good.
+
+**Can a triturating juicer make nut butter?** Many can, with the blank screen attachment.
+
+## Final thoughts
+
+The Tribest Greenstar Elite is the best all-round choice among twin gear juicers. Choose the Green Power if wheatgrass is your priority, or the Omega TWN30S for the best value triturating juicer.

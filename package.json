@@ -12,7 +12,10 @@
     "db:seed": "tsx scripts/seed.ts",
     "typecheck": "tsc --noEmit",
     "db:migrate": "drizzle-kit migrate",
-    "vercel-build": "drizzle-kit migrate && tsx scripts/seed.ts --if-empty && next build"
+    "vercel-build": "drizzle-kit migrate && tsx scripts/seed.ts --if-empty && tsx scripts/seo-upgrade.ts && next build",
+    "seo:audit": "tsx scripts/seo-audit.ts",
+    "seo:upgrade": "tsx scripts/seo-upgrade.ts",
+    "media:manifest": "tsx scripts/media-manifest.ts"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.2.0",

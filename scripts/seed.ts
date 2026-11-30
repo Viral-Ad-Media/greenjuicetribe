@@ -18,6 +18,7 @@ import { drizzle as drizzleNeon, type NeonHttpDatabase } from "drizzle-orm/neon-
 import { drizzle as drizzlePg } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 import * as schema from "../src/db/schema";
+import { parseFrontmatter } from "./frontmatter";
 
 const { categories, postCategories, posts } = schema;
 
@@ -31,21 +32,8 @@ const CATEGORIES = [
   { slug: "comparisons", name: "Comparisons", description: "Head-to-head comparisons to help you pick the right tool.", parentSlug: null, sortOrder: 7 },
 ];
 
-type Front = Record<string, string>;
-
-function parseFile(path: string): { front: Front; body: string } {
-  const raw = readFileSync(path, "utf8");
-  const m = raw.match(/^---\n([\s\S]*?)\n---\n?([\s\S]*)$/);
-  if (!m) throw new Error(`Missing frontmatter in ${path}`);
-  const front: Front = {};
-  for (const line of m[1].split("\n")) {
-    const i = line.indexOf(":");
-    if (i < 0) continue;
-    let v = line.slice(i + 1).trim();
-    if (v.startsWith('"') && v.endsWith('"')) v = v.slice(1, -1);
-    front[line.slice(0, i).trim()] = v;
-  }
-  return { front, body: m[2].trim() + "\n" };
+function parseFile(path: string) {
+  return parseFrontmatter(readFileSync(path, "utf8"));
 }
 
 async function main() {
@@ -87,7 +75,10 @@ async function main() {
         excerpt: front.excerpt ?? "",
         content: body,
         featuredImage: front.image || null,
-        seoDescription: front.excerpt ?? null,
+        seoTitle: front.seo_title || null,
+        seoDescription: front.seo_description || front.excerpt || null,
+        focusKeyword: front.focus_keyword || null,
+        secondaryKeywords: front.secondary_keywords ?? "",
         publishedAt: new Date(`${front.date}T12:00:00Z`),
         updatedAt: new Date(),
       };
