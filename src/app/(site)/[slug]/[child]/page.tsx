@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { CategoryView } from "@/components/category-view";
 import { getCategory, getPostsInCategory } from "@/lib/content";
 
-export const revalidate = 300;
+export const revalidate = 86400;
 
 // Render each URL on first visit, then cache it (ISR). Admin saves revalidate immediately.
 export async function generateStaticParams() {

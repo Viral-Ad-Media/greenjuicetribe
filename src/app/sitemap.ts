@@ -4,7 +4,8 @@ import { db } from "@/db";
 import { posts } from "@/db/schema";
 import { categoryHref, getAllCategories } from "@/lib/content";
 
-export const dynamic = "force-dynamic";
+// Regenerated at most once an hour instead of on every request.
+export const revalidate = 3600;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://greenjuicetribe.com").replace(/\/$/, "");

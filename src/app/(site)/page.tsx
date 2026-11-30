@@ -3,8 +3,8 @@ import Link from "next/link";
 import { PostGrid } from "@/components/post-card";
 import { getPublishedPosts } from "@/lib/content";
 
-// Rendered per request so the build never needs the database (and new posts show up immediately).
-export const dynamic = "force-dynamic";
+// Cached, and regenerated at most once a day. Saving a post in the admin refreshes it at once.
+export const revalidate = 86400;
 
 const TOPICS = [
   {
