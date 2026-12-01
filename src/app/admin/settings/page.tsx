@@ -1,22 +1,25 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getSeoSettings, siteUrl } from "@/lib/admin";
-import { saveSeoSettings } from "../actions";
+import { getTocSettings } from "@/lib/content";
+import { saveReadingSettings, saveSeoSettings } from "../actions";
 import { FlashNotices } from "../_components/ui";
 
 export const metadata: Metadata = { title: "Settings" };
 
 export default async function SettingsPage({ searchParams }: PageProps<"/admin/settings">) {
   const q = await searchParams;
-  const tab = q.tab === "seo" ? "seo" : "general";
-  const seo = await getSeoSettings();
+  const tab = q.tab === "seo" ? "seo" : q.tab === "reading" ? "reading" : "general";
+  const [seo, toc] = await Promise.all([getSeoSettings(), getTocSettings()]);
+  const heading = { general: "General Settings", reading: "Reading Settings", seo: "SEO Settings" }[tab];
 
   return (
     <>
-      <div className="wa-head"><h1 className="wa-h1">{tab === "seo" ? "SEO Settings" : "General Settings"}</h1></div>
+      <div className="wa-head"><h1 className="wa-h1">{heading}</h1></div>
       <FlashNotices searchParams={searchParams} />
       <ul className="wa-subsubsub">
         <li><Link href="/admin/settings/" className={tab === "general" ? "is-current" : undefined}>General</Link></li>
+        <li><Link href="/admin/settings/?tab=reading" className={tab === "reading" ? "is-current" : undefined}>Reading</Link></li>
         <li><Link href="/admin/settings/?tab=seo" className={tab === "seo" ? "is-current" : undefined}>SEO</Link></li>
       </ul>
 
@@ -49,6 +52,49 @@ export default async function SettingsPage({ searchParams }: PageProps<"/admin/s
             </tr>
           </tbody>
         </table>
+      ) : tab === "reading" ? (
+        <form action={saveReadingSettings}>
+          <h2 className="wa-h2">Table of contents</h2>
+          <p className="wa-muted" style={{ maxWidth: 720 }}>
+            A numbered list of the article&apos;s headings. On wide screens it sits beside the article and stays in view while
+            reading, highlighting the current section. On phones it&apos;s a box at the top that opens and closes. Each post can
+            override this in the editor&apos;s <strong>Table of Contents</strong> box.
+          </p>
+          <table className="wa-form-table" role="presentation">
+            <tbody>
+              <tr>
+                <th scope="row">Table of contents</th>
+                <td>
+                  <label className="wa-check"><input type="checkbox" name="enabled" defaultChecked={toc.enabled} /> Show a table of contents on blog posts</label>
+                </td>
+              </tr>
+              <tr>
+                <th scope="row"><label htmlFor="toc-title">Heading</label></th>
+                <td><input id="toc-title" name="title" type="text" className="regular-text" defaultValue={toc.title} /></td>
+              </tr>
+              <tr>
+                <th scope="row"><label htmlFor="toc-min">Show when a post has at least</label></th>
+                <td>
+                  <input id="toc-min" name="minHeadings" type="number" min={1} max={20} className="small-text" defaultValue={toc.minHeadings} /> headings
+                  <p className="description">Short posts with only a couple of sections don&apos;t need one.</p>
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Headings to include</th>
+                <td>
+                  <label className="wa-check"><input type="checkbox" name="includeH3" defaultChecked={toc.includeH3} /> Include sub-headings (H3) as well as H2</label>
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">On phones</th>
+                <td>
+                  <label className="wa-check"><input type="checkbox" name="collapsed" defaultChecked={toc.collapsed} /> Start closed (tap to open)</label>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+          <p><button className="wa-btn wa-btn-primary">Save Changes</button></p>
+        </form>
       ) : (
         <form action={saveSeoSettings}>
           <table className="wa-form-table" role="presentation">

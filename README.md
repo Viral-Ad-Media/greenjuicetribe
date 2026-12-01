@@ -56,6 +56,16 @@ Every blog post has an SEO panel modeled on Rank Math: focus and secondary keywo
 - `npm run seo:upgrade` fills the new SEO fields in a database that was seeded before the panel existed. Posts still holding the original imported text also get the SEO-optimized text from `content/posts`. Posts already edited in the admin keep their text. Posts that already have a focus keyword are skipped, so it is safe on every deploy.
 - `npm run media:manifest` rebuilds `src/generated/media.json` (the Media Library list) after adding files to `public/uploads/`.
 
+### Affiliate product boxes
+
+Admin → **Products** holds reusable product boxes: name, product URL (`amazon:Product Name` becomes a tagged Amazon search link), image (from the Media Library, a pasted URL, or an upload), badge, price, star rating, description, pros, cons and button text. The **Design** panel sets the layout (horizontal, card or compact), button and accent colors, frame and image fit, with a live desktop/mobile preview. Put one in a post with `[product id="3"]` on its own line, or several side by side with `[product id="1,2,3"]`, or use the **product** button in the post editor. All product links are `nofollow sponsored`.
+
+Uploading images from your computer needs a Vercel Blob store connected to the project (it sets `BLOB_READ_WRITE_TOKEN`). Without it, the Upload button is hidden and the library and URL options still work.
+
+### Table of contents
+
+Settings → **Reading** turns the table of contents on or off for blog posts, and sets its heading, the minimum number of headings, whether H3s are included, and whether it starts closed on phones. Each post's **Table of Contents** box can follow the site default, always show it, or hide it.
+
 Frontmatter can also set `focus_keyword`, `secondary_keywords`, `seo_title` and `seo_description`.
 
 ## About the old site (security)

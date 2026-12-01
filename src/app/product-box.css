@@ -1,0 +1,69 @@
+/* Affiliate product boxes. Plain CSS so they render the same on the site and in the admin preview. */
+.pbox-wrap { margin: 2.25rem 0; }
+.pbox-row { display: grid; gap: 1rem; grid-template-columns: 1fr; }
+@media (min-width: 640px) { .pbox-row { grid-template-columns: repeat(var(--pbox-cols, 2), minmax(0, 1fr)); } }
+
+.pbox {
+  position: relative; display: grid; gap: 1.25rem; align-items: center;
+  grid-template-columns: minmax(0, 1fr);
+  padding: 1.5rem; border-radius: 1.25rem; background: #fff; color: #1f2a1a;
+  font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif; line-height: 1.5;
+  border-top: 4px solid var(--pbox-accent);
+}
+.pbox.frame-shadow { box-shadow: 0 1px 2px rgb(0 0 0 / .05), 0 8px 24px -8px rgb(31 42 26 / .18); }
+.pbox.frame-outline { border: 2px solid var(--pbox-accent); }
+.pbox.frame-none { border-top-color: transparent; background: transparent; padding-inline: 0; }
+@media (min-width: 640px) { .pbox.is-horizontal { grid-template-columns: 220px minmax(0, 1fr); gap: 1.75rem; } }
+.pbox.is-card { text-align: center; align-content: start; height: 100%; }
+.pbox.is-compact { grid-template-columns: 88px minmax(0, 1fr); gap: 1rem; padding: 1rem 1.25rem; }
+
+.pbox-badge {
+  position: absolute; top: -0.85rem; left: 1.25rem; z-index: 1;
+  padding: .2rem .8rem; border-radius: 999px; background: var(--pbox-accent); color: #fff;
+  font-size: .75rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase;
+}
+.pbox.is-card .pbox-badge { left: 50%; transform: translateX(-50%); white-space: nowrap; }
+
+.pbox-media a { display: block; }
+.pbox-img { display: block; width: 100%; aspect-ratio: 1; border-radius: .9rem; background: #f3f9ee; }
+.pbox-img.is-contain { object-fit: contain; padding: .75rem; }
+.pbox-img.is-cover { object-fit: cover; }
+.pbox.is-card .pbox-img { max-width: 220px; margin: 0 auto; }
+.pbox-img-empty { display: grid; place-items: center; color: #8a9784; font-size: .85rem; }
+
+.pbox-name { margin: 0; font-family: var(--font-nunito), ui-rounded, system-ui, sans-serif; font-size: 1.3rem; font-weight: 900; line-height: 1.25; }
+.pbox.is-compact .pbox-name { font-size: 1.05rem; }
+.pbox-name a { color: inherit; text-decoration: none; }
+.pbox-name a:hover { color: var(--pbox-accent); }
+
+.pbox-stars { display: inline-flex; align-items: center; gap: .4rem; margin-top: .3rem; font-size: 1rem; line-height: 1; }
+.pbox-stars-row { position: relative; display: inline-block; }
+.pbox-stars-track { color: #dfe5da; letter-spacing: .1em; }
+.pbox-stars-fill { position: absolute; left: 0; top: 0; overflow: hidden; white-space: nowrap; color: #f5a623; letter-spacing: .1em; }
+.pbox-stars-num { font-size: .85rem; font-weight: 700; color: #5c6857; }
+
+.pbox-desc { margin: .6rem 0 0; color: #4a5644; font-size: .98rem; }
+.pbox-pc { display: grid; gap: .25rem 1.25rem; margin-top: .9rem; grid-template-columns: 1fr; text-align: left; }
+@media (min-width: 640px) { .pbox.is-horizontal .pbox-pc { grid-template-columns: 1fr 1fr; } }
+.pbox-pc ul { margin: 0; padding: 0; list-style: none; font-size: .92rem; }
+.pbox-pc li { position: relative; margin: .25rem 0; padding-left: 1.5rem; }
+.pbox-pros li::before { content: "✓"; position: absolute; left: 0; color: var(--pbox-accent); font-weight: 900; }
+.pbox-cons li::before { content: "✕"; position: absolute; left: .1rem; color: #c2410c; font-weight: 900; }
+
+.pbox-buy { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1rem; margin-top: 1rem; }
+.pbox.is-card .pbox-buy { justify-content: center; }
+.pbox.is-compact .pbox-buy { margin-top: .5rem; }
+.pbox-price { font-size: 1.15rem; font-weight: 800; }
+.pbox .pbox-btn {
+  display: inline-flex; align-items: center; gap: .5rem; padding: .7rem 1.4rem; border-radius: 999px;
+  background: var(--pbox-btn); color: var(--pbox-btn-text); font-weight: 700; font-size: 1rem;
+  text-decoration: none; box-shadow: 0 1px 2px rgb(0 0 0 / .12); transition: filter .15s, transform .15s;
+}
+.pbox .pbox-btn::after { content: "→"; }
+.pbox .pbox-btn:hover { filter: brightness(.95); transform: translateY(-1px); }
+.pbox.is-compact .pbox-btn { padding: .45rem 1rem; font-size: .9rem; }
+/* Side-by-side cards: keep the buy buttons on one line */
+.pbox.is-card { grid-template-rows: auto 1fr; }
+.pbox.is-card .pbox-body { display: flex; flex-direction: column; align-items: center; height: 100%; }
+.pbox.is-card .pbox-pc { align-self: stretch; }
+.pbox.is-card .pbox-buy { margin-top: auto; padding-top: 1rem; }

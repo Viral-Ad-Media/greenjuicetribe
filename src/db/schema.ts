@@ -38,6 +38,8 @@ export const posts = pgTable("posts", {
   secondaryKeywords: text("secondary_keywords").notNull().default(""),
   canonicalUrl: text("canonical_url"),
   robotsNoindex: boolean("robots_noindex").notNull().default(false),
+  // Table of contents: "default" follows Settings → Reading; "show" / "hide" override it for this post.
+  tocMode: text("toc_mode", { enum: ["default", "show", "hide"] }).notNull().default("default"),
   publishedAt: timestamp("published_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
@@ -55,6 +57,36 @@ export const postCategories = pgTable(
   },
   (t) => [primaryKey({ columns: [t.postId, t.categoryId] })],
 );
+
+/**
+ * Affiliate products, inserted into articles with the shortcode [product id="N"]
+ * (several ids, comma-separated, render side by side). Like an affiliate-box plugin.
+ */
+export const products = pgTable("products", {
+  id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+  name: text("name").notNull(),
+  // Where the image, title and button link to. "amazon:Search Words" becomes a tagged Amazon search link.
+  url: text("url").notNull().default(""),
+  imageUrl: text("image_url"),
+  imageAlt: text("image_alt").notNull().default(""),
+  badge: text("badge").notNull().default(""), // e.g. "Best overall"
+  description: text("description").notNull().default(""),
+  price: text("price").notNull().default(""), // free text, e.g. "$199" or "Under $100"
+  rating: text("rating").notNull().default(""), // "4.5" out of 5, blank hides the stars
+  pros: text("pros").notNull().default(""), // one per line
+  cons: text("cons").notNull().default(""), // one per line
+  buttonText: text("button_text").notNull().default("Check price on Amazon"),
+  // Design options
+  layout: text("layout", { enum: ["horizontal", "card", "compact"] }).notNull().default("horizontal"),
+  buttonColor: text("button_color").notNull().default("#f0c14b"),
+  buttonTextColor: text("button_text_color").notNull().default("#1f2a1a"),
+  accentColor: text("accent_color").notNull().default("#5a9137"),
+  frame: text("frame", { enum: ["shadow", "outline", "none"] }).notNull().default("shadow"),
+  imageFit: text("image_fit", { enum: ["contain", "cover"] }).notNull().default("contain"),
+  openInNewTab: boolean("open_in_new_tab").notNull().default(true),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
 
 /** Site settings, like WordPress's wp_options (for example the minimum SEO score to publish). */
 export const options = pgTable("options", {
@@ -120,3 +152,4 @@ export const verification = pgTable("verification", {
 
 export type Post = typeof posts.$inferSelect;
 export type Category = typeof categories.$inferSelect;
+export type Product = typeof products.$inferSelect;

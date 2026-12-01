@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ArticleView } from "@/components/article-view";
 import { CategoryView } from "@/components/category-view";
-import { getCategory, getPostsInCategory, getPublishedBySlug, getRelatedPosts } from "@/lib/content";
+import { getCategory, getPostsInCategory, getProductsFor, getPublishedBySlug, getRelatedPosts, getTocSettings } from "@/lib/content";
 
 export const revalidate = 86400;
 
@@ -52,6 +52,10 @@ export default async function SlugPage({ params }: PageProps<"/[slug]">) {
   if (r.kind === "category") {
     return <CategoryView category={r.category} posts={await getPostsInCategory(r.category.id)} />;
   }
-  const related = r.post.type === "post" ? await getRelatedPosts(r.post) : [];
-  return <ArticleView post={r.post} related={related} />;
+  const [related, products, toc] = await Promise.all([
+    r.post.type === "post" ? getRelatedPosts(r.post) : Promise.resolve([]),
+    getProductsFor(r.post.content),
+    getTocSettings(),
+  ]);
+  return <ArticleView post={r.post} related={related} products={products} toc={toc} />;
 }
