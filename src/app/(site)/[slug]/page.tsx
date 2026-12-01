@@ -28,14 +28,18 @@ export async function generateMetadata({ params }: PageProps<"/[slug]">): Promis
     return { title: r.category.name, description: r.category.description, alternates: { canonical: `/${slug}/` } };
   }
   const p = r.post;
+  const title = p.seoTitle?.trim() || p.title;
+  const description = p.seoDescription?.trim() || p.excerpt;
   return {
-    title: p.seoTitle || p.title,
-    description: p.seoDescription || p.excerpt,
-    alternates: { canonical: `/${slug}/` },
+    // A custom SEO title is used as the whole <title> (what the SEO panel previews); otherwise "Title | Green Juice Tribe".
+    title: p.seoTitle?.trim() ? { absolute: title } : title,
+    description,
+    alternates: { canonical: p.canonicalUrl?.trim() || `/${slug}/` },
+    robots: p.robotsNoindex ? { index: false, follow: true } : undefined,
     openGraph: {
       type: p.type === "post" ? "article" : "website",
-      title: p.title,
-      description: p.excerpt,
+      title,
+      description,
       images: p.featuredImage ? [p.featuredImage] : undefined,
     },
   };

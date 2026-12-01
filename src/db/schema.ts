@@ -25,13 +25,19 @@ export const posts = pgTable("posts", {
   slug: text("slug").notNull().unique(),
   // "post" is served at /<slug>/ and listed on /blog; "page" is served at /<slug>/ only.
   type: text("type", { enum: ["post", "page"] }).notNull().default("post"),
-  status: text("status", { enum: ["draft", "published"] }).notNull().default("draft"),
+  // "trash" works like WordPress's Trash: hidden from the site, restorable from the admin.
+  status: text("status", { enum: ["draft", "published", "trash"] }).notNull().default("draft"),
   title: text("title").notNull(),
   excerpt: text("excerpt").notNull().default(""),
   content: text("content").notNull().default(""), // Markdown
   featuredImage: text("featured_image"),
   seoTitle: text("seo_title"),
   seoDescription: text("seo_description"),
+  // SEO panel (modeled on Rank Math): a primary focus keyword plus comma-separated secondary keywords.
+  focusKeyword: text("focus_keyword"),
+  secondaryKeywords: text("secondary_keywords").notNull().default(""),
+  canonicalUrl: text("canonical_url"),
+  robotsNoindex: boolean("robots_noindex").notNull().default(false),
   publishedAt: timestamp("published_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
@@ -49,6 +55,12 @@ export const postCategories = pgTable(
   },
   (t) => [primaryKey({ columns: [t.postId, t.categoryId] })],
 );
+
+/** Site settings, like WordPress's wp_options (for example the minimum SEO score to publish). */
+export const options = pgTable("options", {
+  key: text("key").primaryKey(),
+  value: text("value").notNull(),
+});
 
 /* ---------- Better Auth ---------- */
 

@@ -33,7 +33,7 @@ Then open http://localhost:3000/sign-in/, choose **Create the admin account** wi
 
 1. Import this repo in Vercel and add the Neon integration (it sets `DATABASE_URL` and `DATABASE_URL_UNPOOLED`).
 2. Add `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `ADMIN_EMAILS` and `NEXT_PUBLIC_SITE_URL`.
-3. Deploy. The `vercel-build` script runs the database migrations, loads the articles **only if the database is empty**, then builds. Public pages render at request time, so a build never depends on what's in the database.
+3. Deploy. The `vercel-build` script runs the database migrations, loads the articles **only if the database is empty**, runs the one-time SEO upgrade (`scripts/seo-upgrade.ts`, see below), then builds. Public pages render at request time, so a build never depends on what's in the database.
 4. Point the domain at Vercel.
 
 Schema changes: edit `src/db/schema.ts`, run `npm run db:generate`, and commit the new file in `drizzle/`. The next deploy applies it.
@@ -44,6 +44,19 @@ Schema changes: edit `src/db/schema.ts`, run `npm run db:generate`, and commit t
 - After seeding, **the database is the source of truth**. Edit in `/admin/`. `npm run db:seed` only inserts missing items. `npm run db:seed -- --force` overwrites the database with the files.
 - Product buttons: write `[Check price on Amazon](amazon:Product Name)`. It becomes an Amazon search link with your tag.
 - Images live in `public/uploads/`, with the same paths as WordPress. They were copied from the 2026-10-19 backup.
+
+## Admin and SEO
+
+`/admin/` is a WordPress-style dashboard: Dashboard, Posts, Media, Pages, Comments, Appearance, Users, Settings and an SEO Report. Sign in at `/sign-in/` with an address listed in `ADMIN_EMAILS`.
+
+Every blog post has an SEO panel modeled on Rank Math: focus and secondary keywords, SEO title, meta description, slug, canonical URL, noindex, a Google preview, and a live 0–100 score built from 24 checks (keyword in title, meta, URL and intro, length, density, subheadings, image alt, internal and dofollow external links, title length, readability and more). The logic is in `src/lib/seo/analyze.ts` and runs the same in the browser and on the server.
+
+- **Publishing gate.** Posts below the minimum score can't be published or updated while published. The default is 80. Change it, or switch to warn-only, under Settings → SEO. Pages aren't gated.
+- `npm run seo:audit` scores every post in `content/posts` (add `-v` for the failing checks).
+- `npm run seo:upgrade` fills the new SEO fields in a database that was seeded before the panel existed. Posts still holding the original imported text also get the SEO-optimized text from `content/posts`. Posts already edited in the admin keep their text. Posts that already have a focus keyword are skipped, so it is safe on every deploy.
+- `npm run media:manifest` rebuilds `src/generated/media.json` (the Media Library list) after adding files to `public/uploads/`.
+
+Frontmatter can also set `focus_keyword`, `secondary_keywords`, `seo_title` and `seo_description`.
 
 ## About the old site (security)
 
