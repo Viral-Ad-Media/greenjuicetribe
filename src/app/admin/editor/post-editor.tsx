@@ -1,6 +1,8 @@
 "use client";
 
 import { marked } from "marked";
+import { ProductBoxes, type ProductBoxData } from "@/components/product-box";
+import { splitShortcodes } from "@/lib/affiliate";
 import Link from "next/link";
 import { useActionState, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import type { Category } from "@/db/schema";
@@ -9,6 +11,7 @@ import { savePost, trashFromEditor, type SaveState } from "../actions";
 import { IconCalendar, IconEye, IconKey, IconMedia, IconPin } from "../_components/icons";
 import { SeoBadge } from "../_components/ui";
 import { MediaModal, type MediaItem } from "./media-modal";
+import { ProductPicker } from "./product-picker";
 import { SeoPanel, type SeoFields } from "./seo-panel";
 
 export type EditorPost = {
@@ -25,6 +28,7 @@ export type EditorPost = {
   secondaryKeywords: string;
   canonicalUrl: string | null;
   robotsNoindex: boolean;
+  tocMode: "default" | "show" | "hide";
   publishedAt: Date | null;
   updatedAt: Date;
 };
@@ -50,6 +54,8 @@ export function PostEditor({
   siteUrl,
   settings,
   flash,
+  products,
+  tocDefault,
 }: {
   type: "post" | "page";
   post?: EditorPost;
@@ -60,6 +66,8 @@ export function PostEditor({
   siteUrl: string;
   settings: { minScore: number; mode: "block" | "warn" };
   flash?: string;
+  products: (ProductBoxData & { id: number })[];
+  tocDefault: boolean;
 }) {
   const [state, formAction, pending] = useActionState<SaveState, FormData>(savePost, {});
   const [title, setTitle] = useState(post?.title ?? "");
@@ -79,7 +87,9 @@ export function PostEditor({
     robotsNoindex: post?.robotsNoindex ?? false,
   });
   const [view, setView] = useState<"text" | "preview">("text");
-  const [picker, setPicker] = useState<null | "insert" | "featured">(null);
+  const [picker, setPicker] = useState<null | "insert" | "featured" | "product">(null);
+  const [tocMode, setTocMode] = useState<"default" | "show" | "hide">(post?.tocMode ?? "default");
+  const productMap = useMemo(() => new Map(products.map((p) => [p.id, p])), [products]);
   const [dirty, setDirty] = useState(false);
   const [showFlash, setShowFlash] = useState(!!flash);
   const textRef = useRef<HTMLTextAreaElement>(null);
@@ -173,6 +183,7 @@ export function PostEditor({
       <input type="hidden" name="focusKeyword" value={seo.focusKeyword} />
       <input type="hidden" name="secondaryKeywords" value={seo.secondaryKeywords} />
       <input type="hidden" name="canonicalUrl" value={seo.canonicalUrl} />
+      <input type="hidden" name="tocMode" value={tocMode} />
       {seo.robotsNoindex && <input type="hidden" name="robotsNoindex" value="on" />}
 
       <div className="wa-head">
@@ -281,6 +292,7 @@ export function PostEditor({
                     const name = prompt("Product name (searched on Amazon with your affiliate tag)");
                     if (name) insertAtCursor(`[Check price on Amazon](amazon:${name})`);
                   }}>amazon</button>
+                  <button type="button" title="Affiliate product box" onClick={() => setPicker("product")}>product</button>
                   <button type="button" title="Table" onClick={() => insertAtCursor("\n| Column | Column |\n|---|---|\n| Cell | Cell |\n")}>table</button>
                 </div>
                 <label className="screen-reader-text" htmlFor="content">Content (Markdown)</label>
@@ -294,7 +306,15 @@ export function PostEditor({
                 />
               </>
             ) : (
-              <div className="wa-preview" dangerouslySetInnerHTML={{ __html: previewHtml(content) }} />
+              <div className="wa-preview">
+                {splitShortcodes(content).map((seg, i) =>
+                  seg.kind === "markdown" ? (
+                    <div key={i} dangerouslySetInnerHTML={{ __html: previewHtml(seg.text) }} />
+                  ) : (
+                    <ProductBoxes key={i} items={seg.ids.map((id) => productMap.get(id)).filter((p): p is ProductBoxData & { id: number } => !!p)} />
+                  ),
+                )}
+              </div>
             )}
             <div className="wa-statusbar">
               <span>Word count: {words.toLocaleString()}</span>
@@ -417,6 +437,19 @@ export function PostEditor({
           )}
 
           <div className="wa-postbox">
+            <h2 className="wa-postbox-h">Table of Contents</h2>
+            <div className="wa-postbox-in">
+              <fieldset className="wa-stack">
+                <legend className="screen-reader-text">Table of contents</legend>
+                <label className="wa-check"><input type="radio" checked={tocMode === "default"} onChange={() => { setTocMode("default"); touch(); }} /> Site default ({tocDefault ? "on" : "off"})</label>
+                <label className="wa-check"><input type="radio" checked={tocMode === "show"} onChange={() => { setTocMode("show"); touch(); }} /> Always show</label>
+                <label className="wa-check"><input type="radio" checked={tocMode === "hide"} onChange={() => { setTocMode("hide"); touch(); }} /> Hide on this {noun.toLowerCase()}</label>
+              </fieldset>
+              <p className="description" style={{ marginBottom: 0 }}>Built from your H2 headings. <Link href="/admin/settings/?tab=reading">Table of contents settings</Link></p>
+            </div>
+          </div>
+
+          <div className="wa-postbox">
             <h2 className="wa-postbox-h">Featured image</h2>
             <div className="wa-postbox-in">
               {image ? (
@@ -436,7 +469,19 @@ export function PostEditor({
         </div>
       </div>
 
-      {picker && (
+      {picker === "product" && (
+        <ProductPicker
+          products={products}
+          onClose={() => setPicker(null)}
+          onInsert={(ids) => {
+            setPicker(null);
+            setView("text");
+            insertAtCursor(`\n\n[product id="${ids.join(",")}"]\n\n`);
+          }}
+        />
+      )}
+
+      {picker && picker !== "product" && (
         <MediaModal
           media={media}
           title={picker === "featured" ? "Featured image" : "Add media"}

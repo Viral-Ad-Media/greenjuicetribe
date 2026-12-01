@@ -5,7 +5,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { authClient } from "@/lib/auth-client";
 import {
-  IconBrush, IconChart, IconCollapse, IconComment, IconGauge, IconLeaf, IconMedia, IconMenu, IconPage, IconPin, IconPlus,
+  IconBrush, IconCart, IconChart, IconCollapse, IconComment, IconGauge, IconLeaf, IconMedia, IconMenu, IconPage, IconPin, IconPlus,
   IconSettings, IconUsers,
 } from "./icons";
 
@@ -80,13 +80,25 @@ export function AdminShell({
         { href: "/admin/pages/new/", label: "Add New Page" },
       ],
     },
+    {
+      key: "products", href: "/admin/products/", label: "Products", icon: <IconCart />,
+      match: (p) => p.startsWith("/admin/products"),
+      sub: [
+        { href: "/admin/products/", label: "All Products", match: (p) => p === "/admin/products/" || p.startsWith("/admin/products/edit/") },
+        { href: "/admin/products/new/", label: "Add New Product" },
+      ],
+    },
     { key: "comments", href: "/admin/comments/", label: "Comments", icon: <IconComment />, match: (p) => p.startsWith("/admin/comments") },
-    { key: "appearance", href: "/admin/appearance/", label: "Appearance", icon: <IconBrush />, match: (p) => p.startsWith("/admin/appearance"), sub: [{ href: "/admin/appearance/", label: "Themes" }] },
+    {
+      key: "appearance", href: "/admin/appearance/", label: "Appearance", icon: <IconBrush />, match: (p) => p.startsWith("/admin/appearance"),
+      sub: [{ href: "/admin/appearance/", label: "Themes" }, { href: "/admin/settings/?tab=reading", label: "Table of Contents" }],
+    },
     { key: "users", href: "/admin/users/", label: "Users", icon: <IconUsers />, match: (p) => p.startsWith("/admin/users"), sub: [{ href: "/admin/users/", label: "All Users" }] },
     {
       key: "settings", href: "/admin/settings/", label: "Settings", icon: <IconSettings />, match: (p) => p.startsWith("/admin/settings"),
       sub: [
-        { href: "/admin/settings/", label: "General", match: (p, q) => p === "/admin/settings/" && q.get("tab") !== "seo" },
+        { href: "/admin/settings/", label: "General", match: (p, q) => p === "/admin/settings/" && !q.get("tab") },
+        { href: "/admin/settings/?tab=reading", label: "Reading", match: (p, q) => p === "/admin/settings/" && q.get("tab") === "reading" },
         { href: "/admin/settings/?tab=seo", label: "SEO", match: (p, q) => p === "/admin/settings/" && q.get("tab") === "seo" },
       ],
     },

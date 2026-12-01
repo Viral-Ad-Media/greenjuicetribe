@@ -39,6 +39,9 @@ export const IconChart = (p: P) => (
 export const IconTag = (p: P) => (
   <S {...p}><path d="M3 3h7l7 7-7 7-7-7V3zm1.5 1.5v4.9l5.5 5.5 4.9-4.9-5.5-5.5H4.5zM7 8.5a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3z" /></S>
 );
+export const IconCart = (p: P) => (
+  <S {...p}><path d="M2 3h2.6l.6 2H18l-2.2 7.2a1 1 0 0 1-1 .8H7.4l.4 1.5H16v1.5H6.6L3.5 4.5H2V3zm4.6 3.5 1.4 5h6.2l1.5-5H6.6zM8 17a1.25 1.25 0 1 1 0 2.5A1.25 1.25 0 0 1 8 17zm6 0a1.25 1.25 0 1 1 0 2.5 1.25 1.25 0 0 1 0-2.5z" /></S>
+);
 export const IconCollapse = (p: P) => (
   <S {...p}><path d="M10 2a8 8 0 1 1 0 16 8 8 0 0 1 0-16zm2.5 4.5L9 10l3.5 3.5-1.1 1.1L6.8 10l4.6-4.6 1.1 1.1z" /></S>
 );

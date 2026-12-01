@@ -1,7 +1,9 @@
 import { and, eq } from "drizzle-orm";
 import { notFound, redirect } from "next/navigation";
 import { db } from "@/db";
-import { posts } from "@/db/schema";
+import { desc } from "drizzle-orm";
+import { posts, products } from "@/db/schema";
+import { getTocSettings } from "@/lib/content";
 import { getSeoSettings, otherFocusKeywords, siteUrl } from "@/lib/admin";
 import { editPath } from "@/lib/admin-paths";
 import media from "@/generated/media.json";
@@ -12,12 +14,14 @@ import { PostEditor } from "./post-editor";
 export async function EditorPage({ type, id, searchParams }: { type: "post" | "page"; id?: string; searchParams?: Promise<Record<string, string | string[] | undefined>> }) {
   const postId = id ? Number(id) : null;
   if (id && !postId) notFound();
-  const [rows, categories, selected, settings, others] = await Promise.all([
+  const [rows, categories, selected, settings, others, productRows, toc] = await Promise.all([
     postId ? db.select().from(posts).where(and(eq(posts.id, postId))).limit(1) : Promise.resolve([]),
     categoriesForEditor(),
     postId ? categoryIdsFor(postId) : Promise.resolve([] as number[]),
     getSeoSettings(),
     otherFocusKeywords(postId),
+    db.select().from(products).orderBy(desc(products.updatedAt)),
+    getTocSettings(),
   ]);
   const post = rows[0];
   if (postId && !post) notFound();
@@ -38,6 +42,8 @@ export async function EditorPage({ type, id, searchParams }: { type: "post" | "p
       siteUrl={siteUrl}
       settings={settings}
       flash={flash}
+      products={productRows}
+      tocDefault={toc.enabled}
     />
   );
 }

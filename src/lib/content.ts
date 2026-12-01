@@ -1,7 +1,8 @@
 import "server-only";
 import { and, asc, desc, eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
-import { categories, postCategories, posts, type Category, type Post } from "@/db/schema";
+import { categories, options, postCategories, posts, products, type Category, type Post, type Product } from "@/db/schema";
+import { productIdsIn } from "@/lib/affiliate";
 
 export type PostWithCategories = Post & { categories: Category[] };
 
@@ -75,4 +76,33 @@ export async function getRelatedPosts(post: PostWithCategories, limit = 3) {
 
 export function categoryHref(c: Pick<Category, "slug" | "parentSlug">) {
   return c.parentSlug ? `/${c.parentSlug}/${c.slug}/` : `/${c.slug}/`;
+}
+
+/* ---------- Table of contents ---------- */
+
+export type TocSettings = { enabled: boolean; minHeadings: number; title: string; includeH3: boolean; collapsed: boolean };
+
+export const TOC_DEFAULTS: TocSettings = { enabled: true, minHeadings: 3, title: "In this article", includeH3: false, collapsed: false };
+
+export async function getTocSettings(): Promise<TocSettings> {
+  const rows = await db.select().from(options).where(inArray(options.key, ["toc_enabled", "toc_min_headings", "toc_title", "toc_include_h3", "toc_collapsed"]));
+  const o = new Map(rows.map((r) => [r.key, r.value]));
+  const min = Number(o.get("toc_min_headings"));
+  return {
+    enabled: o.has("toc_enabled") ? o.get("toc_enabled") === "1" : TOC_DEFAULTS.enabled,
+    minHeadings: Number.isInteger(min) && min >= 1 ? min : TOC_DEFAULTS.minHeadings,
+    title: o.get("toc_title")?.trim() || TOC_DEFAULTS.title,
+    includeH3: o.has("toc_include_h3") ? o.get("toc_include_h3") === "1" : TOC_DEFAULTS.includeH3,
+    collapsed: o.get("toc_collapsed") === "1",
+  };
+}
+
+/* ---------- Affiliate products ---------- */
+
+/** The products a post's [product id="…"] shortcodes refer to, keyed by id. */
+export async function getProductsFor(md: string): Promise<Map<number, Product>> {
+  const ids = productIdsIn(md);
+  if (ids.length === 0) return new Map();
+  const rows = await db.select().from(products).where(inArray(products.id, ids));
+  return new Map(rows.map((r) => [r.id, r]));
 }

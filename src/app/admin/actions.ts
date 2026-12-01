@@ -67,6 +67,7 @@ export async function savePost(prev: SaveState, form: FormData): Promise<SaveSta
     secondaryKeywords: parseKeywords(String(form.get("secondaryKeywords") ?? "")).join(", "),
     canonicalUrl: String(form.get("canonicalUrl") ?? "").trim() || null,
     robotsNoindex: form.get("robotsNoindex") === "on",
+    tocMode: (["show", "hide"].includes(String(form.get("tocMode"))) ? String(form.get("tocMode")) : "default") as "default" | "show" | "hide",
     updatedAt: new Date(),
   };
 
@@ -234,4 +235,16 @@ export async function saveSeoSettings(form: FormData) {
   await setOption("seo_publish_mode", form.get("mode") === "warn" ? "warn" : "block");
   revalidatePath("/admin/", "layout");
   redirect(`/admin/settings/?tab=seo&message=${encodeURIComponent("Settings saved.")}`);
+}
+
+export async function saveReadingSettings(form: FormData) {
+  await requireAdmin();
+  const min = Math.round(Number(form.get("minHeadings")));
+  await setOption("toc_enabled", form.get("enabled") === "on" ? "1" : "0");
+  await setOption("toc_title", String(form.get("title") ?? "").trim().slice(0, 60) || "In this article");
+  await setOption("toc_min_headings", String(Number.isFinite(min) ? Math.max(1, Math.min(20, min)) : 3));
+  await setOption("toc_include_h3", form.get("includeH3") === "on" ? "1" : "0");
+  await setOption("toc_collapsed", form.get("collapsed") === "on" ? "1" : "0");
+  revalidatePath("/", "layout");
+  redirect(`/admin/settings/?tab=reading&message=${encodeURIComponent("Settings saved.")}`);
 }
