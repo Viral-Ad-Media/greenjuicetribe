@@ -1,5 +1,6 @@
 import {
   boolean,
+  index,
   integer,
   pgTable,
   primaryKey,
@@ -84,6 +85,42 @@ export const products = pgTable("products", {
   frame: text("frame", { enum: ["shadow", "outline", "none"] }).notNull().default("shadow"),
   imageFit: text("image_fit", { enum: ["contain", "cover"] }).notNull().default("contain"),
   openInNewTab: boolean("open_in_new_tab").notNull().default(true),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/**
+ * Saved versions of a post, like WordPress revisions. Every save stores one ("revision");
+ * the editor also keeps one rolling "autosave" per post that never touches the live post.
+ */
+export const postRevisions = pgTable(
+  "post_revisions",
+  {
+    id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+    postId: integer("post_id")
+      .notNull()
+      .references(() => posts.id, { onDelete: "cascade" }),
+    kind: text("kind", { enum: ["revision", "autosave"] }).notNull().default("revision"),
+    title: text("title").notNull(),
+    content: text("content").notNull().default(""),
+    excerpt: text("excerpt").notNull().default(""),
+    seoTitle: text("seo_title"),
+    seoDescription: text("seo_description"),
+    focusKeyword: text("focus_keyword"),
+    author: text("author").notNull().default(""),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("post_revisions_post_idx").on(t.postId, t.createdAt)],
+);
+
+/** Redirects managed in the admin (Tools → Redirects), checked before a page 404s. */
+export const redirects = pgTable("redirects", {
+  id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+  // Always stored as a path with leading and trailing slashes, e.g. /old-post/
+  source: text("source").notNull().unique(),
+  destination: text("destination").notNull(),
+  permanent: boolean("permanent").notNull().default(true),
+  note: text("note").notNull().default(""),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });

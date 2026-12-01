@@ -6,7 +6,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { authClient } from "@/lib/auth-client";
 import {
   IconBrush, IconCart, IconChart, IconCollapse, IconComment, IconGauge, IconLeaf, IconMedia, IconMenu, IconPage, IconPin, IconPlus,
-  IconSettings, IconUsers,
+  IconSettings, IconTools, IconUsers,
 } from "./icons";
 
 type Sub = { href: string; label: string; match?: (path: string, query: URLSearchParams) => boolean };
@@ -91,7 +91,16 @@ export function AdminShell({
     { key: "comments", href: "/admin/comments/", label: "Comments", icon: <IconComment />, match: (p) => p.startsWith("/admin/comments") },
     {
       key: "appearance", href: "/admin/appearance/", label: "Appearance", icon: <IconBrush />, match: (p) => p.startsWith("/admin/appearance"),
-      sub: [{ href: "/admin/appearance/", label: "Themes" }, { href: "/admin/settings/?tab=reading", label: "Table of Contents" }],
+      sub: [
+        { href: "/admin/appearance/", label: "Themes" },
+        { href: "/admin/appearance/menus/", label: "Menus" },
+        { href: "/admin/appearance/widgets/", label: "Widgets" },
+        { href: "/admin/settings/?tab=reading", label: "Table of Contents" },
+      ],
+    },
+    {
+      key: "tools", href: "/admin/redirects/", label: "Tools", icon: <IconTools />, match: (p) => p.startsWith("/admin/redirects"),
+      sub: [{ href: "/admin/redirects/", label: "Redirects" }],
     },
     { key: "users", href: "/admin/users/", label: "Users", icon: <IconUsers />, match: (p) => p.startsWith("/admin/users"), sub: [{ href: "/admin/users/", label: "All Users" }] },
     {

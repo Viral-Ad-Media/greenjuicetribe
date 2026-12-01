@@ -69,3 +69,9 @@ export const IconArrow = (p: P) => (
 export const IconSearch = (p: P) => (
   <S {...p}><path d="M8.5 3a5.5 5.5 0 0 1 4.4 8.8l4.2 4.1-1.1 1.1-4.1-4.2A5.5 5.5 0 1 1 8.5 3zm0 1.5a4 4 0 1 0 0 8 4 4 0 0 0 0-8z" /></S>
 );
+export const IconClock = (p: P) => (
+  <S {...p}><path d="M10 2a8 8 0 1 0 0 16 8 8 0 0 0 0-16zm0 14a6 6 0 1 1 0-12 6 6 0 0 1 0 12zm.8-10H9.2v4.6l3.6 2.2.8-1.3-2.8-1.7V6z" /></S>
+);
+export const IconTools = (p: P) => (
+  <S {...p}><path d="M16.7 5.3 14 8l-2-2 2.7-2.7A4 4 0 0 0 9.4 8.6L3 15l2 2 6.4-6.4a4 4 0 0 0 5.3-5.3zM5 16.2l-1.2-1.2 6-6 .8.4.4.8-6 6z" /></S>
+);

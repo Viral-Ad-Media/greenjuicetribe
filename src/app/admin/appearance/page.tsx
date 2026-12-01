@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 
 export const metadata: Metadata = { title: "Themes" };
 
@@ -23,7 +24,8 @@ export default function ThemesPage() {
       </div>
       <p className="wa-muted" style={{ marginTop: 16, maxWidth: 640 }}>
         The site&apos;s design is built into the Next.js code (Tailwind CSS), so there are no other themes to switch to.
-        Menu and widget editors are planned for a later update.
+        You can change the header and footer links under <Link href="/admin/appearance/menus/">Menus</Link>, and the footer blocks under{" "}
+        <Link href="/admin/appearance/widgets/">Widgets</Link>.
       </p>
     </>
   );

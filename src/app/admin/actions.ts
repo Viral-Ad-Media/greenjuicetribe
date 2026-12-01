@@ -4,14 +4,18 @@ import { and, eq, inArray } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { db } from "@/db";
-import { categories, postCategories, posts } from "@/db/schema";
+import { categories, postCategories, posts, redirects } from "@/db/schema";
 import { getSeoSettings, otherFocusKeywords, setOption, siteHost } from "@/lib/admin";
 import { getAdminSession } from "@/lib/auth";
 import { editPath, listPath } from "@/lib/admin-paths";
+import { redirectOldSlug } from "@/lib/redirects";
+import { recordRevision, type RevisionFields } from "@/lib/revisions";
 import { analyzeSeo, parseKeywords, slugify } from "@/lib/seo/analyze";
 
 async function requireAdmin() {
-  if (!(await getAdminSession())) throw new Error("Not authorized");
+  const session = await getAdminSession();
+  if (!session) throw new Error("Not authorized");
+  return session;
 }
 
 const RESERVED = new Set(["admin", "api", "blog", "sign-in", "sitemap.xml", "robots.txt", "uploads", "_next"]);
@@ -31,7 +35,7 @@ export type SaveState = {
 };
 
 export async function savePost(prev: SaveState, form: FormData): Promise<SaveState> {
-  await requireAdmin();
+  const session = await requireAdmin();
 
   const id = Number(form.get("id")) || null;
   const intent = String(form.get("intent") ?? "draft"); // "draft" | "publish" | "update"
@@ -44,9 +48,17 @@ export async function savePost(prev: SaveState, form: FormData): Promise<SaveSta
   const [clash] = await db.select({ id: posts.id }).from(posts).where(eq(posts.slug, slug)).limit(1);
   if (clash && clash.id !== id) return { error: `Another post or page already uses the permalink “/${slug}/”.` };
 
-  let current: { status: string; publishedAt: Date | null; slug: string } | undefined;
+  let current: (RevisionFields & { status: string; publishedAt: Date | null; slug: string }) | undefined;
   if (id) {
-    [current] = await db.select({ status: posts.status, publishedAt: posts.publishedAt, slug: posts.slug }).from(posts).where(eq(posts.id, id)).limit(1);
+    [current] = await db
+      .select({
+        status: posts.status, publishedAt: posts.publishedAt, slug: posts.slug,
+        title: posts.title, content: posts.content, excerpt: posts.excerpt,
+        seoTitle: posts.seoTitle, seoDescription: posts.seoDescription, focusKeyword: posts.focusKeyword,
+      })
+      .from(posts)
+      .where(eq(posts.id, id))
+      .limit(1);
     if (!current) return { error: "This item no longer exists." };
   }
 
@@ -59,7 +71,8 @@ export async function savePost(prev: SaveState, form: FormData): Promise<SaveSta
     type,
     status,
     excerpt: String(form.get("excerpt") ?? "").trim(),
-    content: String(form.get("content") ?? ""),
+    // Browsers send form text with CRLF line endings; store plain LF so versions compare cleanly.
+    content: String(form.get("content") ?? "").replace(/\r\n/g, "\n"),
     featuredImage: String(form.get("featuredImage") ?? "").trim() || null,
     seoTitle: String(form.get("seoTitle") ?? "").trim() || null,
     seoDescription: String(form.get("seoDescription") ?? "").trim() || null,
@@ -95,7 +108,11 @@ export async function savePost(prev: SaveState, form: FormData): Promise<SaveSta
       .set({ ...values, publishedAt: current.publishedAt ?? (status === "published" ? new Date() : null) })
       .where(eq(posts.id, id));
     postId = id;
-    if (current.slug !== slug) revalidatePath(`/${current.slug}/`);
+    if (current.slug !== slug) {
+      revalidatePath(`/${current.slug}/`);
+      // Like Rank Math: when a live post's permalink changes, send the old URL to the new one.
+      if (current.status === "published") await redirectOldSlug(current.slug, slug);
+    }
   } else {
     [{ id: postId }] = await db
       .insert(posts)
@@ -107,6 +124,10 @@ export async function savePost(prev: SaveState, form: FormData): Promise<SaveSta
     await db.delete(postCategories).where(eq(postCategories.postId, postId));
     if (categoryIds.length) await db.insert(postCategories).values(categoryIds.map((categoryId) => ({ postId, categoryId })));
   }
+
+  await recordRevision(postId, current ?? null, values, session.user.name || session.user.email);
+  // A live post at this URL replaces any redirect that was set up for it.
+  if (status === "published") await db.delete(redirects).where(eq(redirects.source, `/${slug}/`));
 
   revalidatePath("/", "layout");
   const noun = type === "page" ? "Page" : "Post";

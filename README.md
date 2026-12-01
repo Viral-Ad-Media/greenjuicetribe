@@ -66,6 +66,18 @@ Uploading images from your computer needs a Vercel Blob store connected to the p
 
 Settings → **Reading** turns the table of contents on or off for blog posts, and sets its heading, the minimum number of headings, whether H3s are included, and whether it starts closed on phones. Each post's **Table of Contents** box can follow the site default, always show it, or hide it.
 
+### Revisions and autosave
+
+Every save of a post or page stores a revision (the newest 30 are kept). The **Revisions** row in the Publish box opens a compare screen with a line-by-line diff against the current version or the version before it, and **Restore This Revision** rolls back the title, content, excerpt and SEO fields (the SEO publishing rule still applies to live posts). While you edit, the editor autosaves about once a minute to a separate copy, so the live post never changes until you save; if you leave without saving, the editor offers to restore it next time. Unsaved new posts are backed up in the browser instead.
+
+### Redirects
+
+Tools → **Redirects** adds 301 (permanent) or 302 (temporary) redirects from an old path, including old date URLs like `/2022/10/07/post/`, to a page on the site or any https:// address. Loops are refused. Changing a published post's permalink adds a redirect from the old URL automatically. Redirects are checked when a page renders, so cached pages stay cached; the built-in WordPress redirects in `next.config.ts` still apply.
+
+### Menus and widgets
+
+Appearance → **Menus** edits the header menu and any other menus (add pages, posts, categories or custom links, then drag to reorder). Appearance → **Widgets** fills the three footer columns, the footer bottom bar and an "After each post" area with text, menu, recent posts, categories or affiliate product widgets. Both start from what the site showed before, and are saved in the `options` table as JSON.
+
 Frontmatter can also set `focus_keyword`, `secondary_keywords`, `seo_title` and `seo_description`.
 
 ## About the old site (security)
