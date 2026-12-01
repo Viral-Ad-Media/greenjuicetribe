@@ -2,8 +2,8 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   // WordPress used trailing slashes; keep the same URLs so existing links and rankings carry over.
-  // Links render with a trailing slash. The redirect itself happens in src/proxy.ts so it can skip /api
-  // (Better Auth's endpoints don't use trailing slashes).
+  // Links render with a trailing slash. The redirect itself is the first entry in redirects() below,
+  // which skips /api (Better Auth's endpoints don't use trailing slashes).
   trailingSlash: true,
   skipTrailingSlashRedirect: true,
   turbopack: {
@@ -16,6 +16,15 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     return [
+      // Add the trailing slash to page URLs requested without one. This is a config redirect
+      // rather than a Proxy because a Proxy runs a function on every request, including pages
+      // served from the CDN. Skips files (a dot in the last segment), the Better Auth API
+      // (its client calls paths without a slash) and static assets.
+      {
+        source: "/:path((?!api/|_next/|uploads/)(?:[^/]+/)*[^/.]+(?!/))",
+        destination: "/:path/",
+        permanent: true,
+      },
       // URLs the attacker created on the old site. Send any visitors or links to the real articles.
       { source: "/best-centrifugal-juicers-2026/", destination: "/best-centrifugal-juicers-2023/", permanent: true },
       { source: "/2022/10/07/best-centrifugal-juicers-2026/", destination: "/best-centrifugal-juicers-2023/", permanent: true },
