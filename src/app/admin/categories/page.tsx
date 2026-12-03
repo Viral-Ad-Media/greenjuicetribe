@@ -7,10 +7,12 @@ import { categoryHref } from "@/lib/content";
 import { deleteCategories, saveCategory } from "../actions";
 import { CheckAll, ConfirmButton } from "../_components/check-all";
 import { FlashNotices } from "../_components/ui";
+import { requirePage } from "@/lib/permissions";
 
 export const metadata: Metadata = { title: "Categories" };
 
 export default async function CategoriesPage({ searchParams }: PageProps<"/admin/categories">) {
+  await requirePage("manage_categories");
   const q = await searchParams;
   const editId = Number(q.edit) || 0;
   const [cats, links] = await Promise.all([db.select().from(categories).orderBy(asc(categories.sortOrder)), db.select().from(postCategories)]);

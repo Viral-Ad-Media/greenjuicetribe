@@ -1,6 +1,6 @@
 import { handleUpload, type HandleUploadBody } from "@vercel/blob/client";
 import { NextResponse } from "next/server";
-import { getAdminSession } from "@/lib/auth";
+import { getSessionWith } from "@/lib/auth";
 
 /**
  * Issues short-lived upload tokens so the admin can send images straight from the browser to
@@ -14,7 +14,7 @@ export async function POST(request: Request) {
       body,
       request,
       onBeforeGenerateToken: async () => {
-        if (!(await getAdminSession())) throw new Error("Not authorized");
+        if (!(await getSessionWith("upload_files"))) throw new Error("Not authorized");
         return {
           allowedContentTypes: ["image/jpeg", "image/png", "image/webp", "image/gif", "image/avif"],
           maximumSizeInBytes: 25 * 1024 * 1024,

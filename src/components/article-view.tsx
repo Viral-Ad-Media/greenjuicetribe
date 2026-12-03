@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { PostCard } from "@/components/post-card";
-import { ProductBoxes } from "@/components/product-box";
+import { ContentBlocks } from "@/components/content-blocks";
 import { ReadingProgress, TableOfContents } from "@/components/toc";
 import { splitShortcodes } from "@/lib/affiliate";
 import { categoryHref, type PostWithCategories, type RenderedWidget, type TocSettings } from "@/lib/content";
@@ -26,13 +26,10 @@ export function ArticleView({
 }) {
   const isPost = post.type === "post";
   const renderer = createArticleRenderer();
-  const body = splitShortcodes(post.content).map((seg, i) => {
-    if (seg.kind === "markdown") {
-      return <div key={i} className="article" dangerouslySetInnerHTML={{ __html: renderer.render(seg.text) }} />;
-    }
-    const items = seg.ids.map((id) => products.get(id)).filter((p): p is Product => !!p);
-    return <ProductBoxes key={i} items={items} />;
-  });
+  // Rendering the segments here (not lazily in JSX) fills renderer.headings for the table of contents.
+  const segments = splitShortcodes(post.content);
+  const rendered = renderAll(segments, (md) => renderer.render(md));
+  const body = <ContentBlocks segments={segments} render={(md) => rendered.get(md) ?? ""} products={products} />;
 
   const headings = renderer.headings.filter((h) => h.depth === 2 || tocSettings.includeH3);
   const showToc =
@@ -119,4 +116,17 @@ export function ArticleView({
       )}
     </article>
   );
+}
+
+/** Renders every Markdown part once, in order, so headings are collected before the page is built. */
+function renderAll(segments: ReturnType<typeof splitShortcodes>, render: (md: string) => string) {
+  const out = new Map<string, string>();
+  const add = (md: string) => {
+    if (!out.has(md)) out.set(md, render(md));
+  };
+  for (const seg of segments) {
+    if (seg.kind === "markdown") add(seg.text);
+    if (seg.kind === "columns") seg.cols.forEach(add);
+  }
+  return out;
 }

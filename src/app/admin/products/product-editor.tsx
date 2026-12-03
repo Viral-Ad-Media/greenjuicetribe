@@ -1,5 +1,6 @@
 "use client";
 
+import { uploadImage } from "../media/upload";
 import Link from "next/link";
 import { useActionState, useRef, useState } from "react";
 import { ProductBox, type ProductBoxData } from "@/components/product-box";
@@ -68,9 +69,8 @@ export function ProductEditor({
   async function onUpload(file: File) {
     setUploading(`Uploading ${file.name}…`);
     try {
-      const { upload } = await import("@vercel/blob/client");
-      const blob = await upload(`products/${file.name}`, file, { access: "public", handleUploadUrl: "/api/admin/upload" });
-      setP((x) => ({ ...x, imageUrl: blob.url, imageAlt: x.imageAlt || x.name }));
+      const url = await uploadImage(file, "products");
+      setP((x) => ({ ...x, imageUrl: url, imageAlt: x.imageAlt || x.name }));
       setUploading(null);
     } catch (e) {
       setUploading(`Upload failed: ${(e as Error).message}`);
@@ -292,6 +292,7 @@ export function ProductEditor({
       {picker && (
         <MediaModal
           media={media}
+          canUpload={canUpload}
           title="Product image"
           button="Use this image"
           withAlt

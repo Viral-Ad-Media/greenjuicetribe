@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { editPath } from "@/lib/admin-paths";
 import { diffLines, withContext } from "@/lib/diff";
+import { canEditItem, requirePage } from "@/lib/permissions";
 import { getPostFields, listRevisions, REVISION_FIELDS, sameFields, type RevisionFields } from "@/lib/revisions";
 import { ConfirmButton } from "../../_components/check-all";
 import { FlashNotices, wpDate } from "../../_components/ui";
@@ -48,8 +49,10 @@ function FieldDiff({ label, before, after }: { label: string; before: string; af
 export default async function RevisionsPage({ params, searchParams }: PageProps<"/admin/revisions/[id]">) {
   const { id } = await params;
   const q = await searchParams;
+  const session = await requirePage("edit_posts");
   const post = await getPostFields(Number(id));
   if (!post) notFound();
+  if (!canEditItem(session, post)) notFound();
   const all = await listRevisions(post.id);
   const autosave = all.find((r) => r.kind === "autosave");
   const revisions = all.filter((r) => r.kind === "revision");

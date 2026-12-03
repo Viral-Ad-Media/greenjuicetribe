@@ -41,6 +41,8 @@ export const posts = pgTable("posts", {
   robotsNoindex: boolean("robots_noindex").notNull().default(false),
   // Table of contents: "default" follows Settings → Reading; "show" / "hide" override it for this post.
   tocMode: text("toc_mode", { enum: ["default", "show", "hide"] }).notNull().default("default"),
+  // The user who wrote it (Better Auth user id). Null for posts imported or written before roles existed.
+  authorId: text("author_id"),
   publishedAt: timestamp("published_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
@@ -123,6 +125,29 @@ export const redirects = pgTable("redirects", {
   note: text("note").notNull().default(""),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/**
+ * People other than administrators who may sign in, and what they can do (Users → Add New).
+ * Administrators are the emails in ADMIN_EMAILS, so they can never be locked out from here.
+ */
+export const staff = pgTable("staff", {
+  email: text("email").primaryKey(), // lowercase
+  role: text("role", { enum: ["editor", "author"] }).notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** Files uploaded through the admin (stored in Vercel Blob). Files in public/uploads come from src/generated/media.json. */
+export const media = pgTable("media", {
+  id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+  url: text("url").notNull().unique(),
+  name: text("name").notNull(),
+  bytes: integer("bytes").notNull().default(0),
+  width: integer("width"),
+  height: integer("height"),
+  alt: text("alt").notNull().default(""),
+  uploadedBy: text("uploaded_by").notNull().default(""),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
 /** Site settings, like WordPress's wp_options (for example the minimum SEO score to publish). */

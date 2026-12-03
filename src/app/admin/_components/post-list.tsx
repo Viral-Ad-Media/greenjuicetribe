@@ -1,7 +1,9 @@
 import { asc, eq, inArray } from "drizzle-orm";
 import Link from "next/link";
 import { db } from "@/db";
-import { categories, postCategories, posts } from "@/db/schema";
+import { categories, postCategories, posts, user } from "@/db/schema";
+import { can } from "@/lib/auth";
+import { requirePage } from "@/lib/permissions";
 import { analyzeMany, getSeoSettings } from "@/lib/admin";
 import { editPath } from "@/lib/admin-paths";
 import { listAction } from "../actions";
@@ -14,6 +16,8 @@ const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) 
 
 /** The WordPress-style "All Posts" / "All Pages" screen. */
 export async function PostList({ type, searchParams }: { type: "post" | "page"; searchParams: Promise<SP> }) {
+  const session = await requirePage(type === "page" ? "edit_pages" : "edit_posts");
+  const seesAll = can(session.role, "edit_others_posts");
   const q = await searchParams;
   const status = one(q.post_status) || "all";
   const s = one(q.s).trim();
@@ -24,12 +28,16 @@ export async function PostList({ type, searchParams }: { type: "post" | "page"; 
   const base = type === "page" ? "/admin/pages/" : "/admin/posts/";
   const noun = type === "page" ? "Pages" : "Posts";
 
-  const [rows, cats, links, settings] = await Promise.all([
+  const [allRows, cats, links, settings, users] = await Promise.all([
     db.select().from(posts).where(eq(posts.type, type)),
     db.select().from(categories).orderBy(asc(categories.sortOrder)),
     db.select().from(postCategories),
     getSeoSettings(),
+    db.select({ id: user.id, name: user.name, email: user.email }).from(user),
   ]);
+  // Authors see only their own posts, like WordPress's "Mine".
+  const rows = seesAll ? allRows : allRows.filter((r) => r.authorId === session.user.id);
+  const authorName = new Map(users.map((u) => [u.id, u.name || u.email.split("@")[0]]));
   const active = rows.filter((r) => r.status !== "trash");
   const seo = type === "post" ? analyzeMany(active) : new Map();
   const catById = new Map(cats.map((c) => [c.id, c]));
@@ -104,6 +112,7 @@ export async function PostList({ type, searchParams }: { type: "post" | "page"; 
     <tr>
       <td className="check-column"><CheckAll form={formId} /></td>
       <th scope="col">{sortLink("title", "Title")}</th>
+      <th scope="col" className="col-small hide-sm">Author</th>
       {type === "post" && <th scope="col" className="col-cats hide-sm">Categories</th>}
       {type === "post" && <th scope="col" className="col-seo">{sortLink("seo", "SEO Details")}</th>}
       <th scope="col" className="col-date hide-sm">{sortLink("date", "Date")}</th>
@@ -144,9 +153,27 @@ export async function PostList({ type, searchParams }: { type: "post" | "page"; 
               <>
                 <option value="draft">Switch to draft</option>
                 <option value="trash">Move to Trash</option>
+                {type === "post" && (
+                  <optgroup label="Categories">
+                    <option value="add_cat">Add to category</option>
+                    <option value="remove_cat">Remove from category</option>
+                    <option value="set_cat">Move to category (replace)</option>
+                  </optgroup>
+                )}
               </>
             )}
           </select>
+          {type === "post" && !isTrash && (
+            <>
+              <label className="screen-reader-text" htmlFor={`${formId}-cat`}>Category for bulk edit</label>
+              <select id={`${formId}-cat`} name="bulk_cat" form={formId} defaultValue="" title="Category used by the category bulk actions">
+                <option value="">Category…</option>
+                {cats.map((c) => (
+                  <option key={c.id} value={c.id}>{c.parentSlug ? "— " : ""}{c.name}</option>
+                ))}
+              </select>
+            </>
+          )}
           <button className="wa-btn" form={formId}>Apply</button>
           {type === "post" && (
             <form method="get" action={base} className="wa-tablenav-left">
@@ -179,7 +206,7 @@ export async function PostList({ type, searchParams }: { type: "post" | "page"; 
           <tbody>
             {pageRows.length === 0 && (
               <tr className="no-items">
-                <td colSpan={type === "post" ? 5 : 3}>No {noun.toLowerCase()} found{isTrash ? " in Trash" : ""}.</td>
+                <td colSpan={type === "post" ? 6 : 4}>No {noun.toLowerCase()} found{isTrash ? " in Trash" : ""}.</td>
               </tr>
             )}
             {pageRows.map((r) => {
@@ -221,6 +248,7 @@ export async function PostList({ type, searchParams }: { type: "post" | "page"; 
                       )}
                     </div>
                   </td>
+                  <td className="col-small hide-sm">{(r.authorId && authorName.get(r.authorId)) || "—"}</td>
                   {type === "post" && (
                     <td className="col-cats hide-sm">
                       {rowCats.length

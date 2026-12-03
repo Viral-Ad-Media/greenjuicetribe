@@ -25,7 +25,9 @@ Then open http://localhost:3000/sign-in/, choose **Create the admin account** wi
 | `DATABASE_URL` | Neon connection string. A `localhost` URL uses plain node-postgres for local development. |
 | `BETTER_AUTH_SECRET` | Long random string, for example from `openssl rand -base64 32` |
 | `BETTER_AUTH_URL` | Public URL of the site, for example `https://greenjuicetribe.com` |
-| `ADMIN_EMAILS` | Comma-separated emails allowed to sign up and use `/admin/` |
+| `ADMIN_EMAILS` | Comma-separated emails of the administrators. Editors and authors are added under Users instead. |
+| `RESEND_API_KEY`, `EMAIL_FROM` | Optional. With both set, "Lost your password?" emails a reset link through [Resend](https://resend.com) (`EMAIL_FROM` like `Green Juice Tribe <hello@greenjuicetribe.com>`, on a domain verified in Resend). Without them, an administrator copies a reset link from Users. |
+| `BLOB_READ_WRITE_TOKEN` | Set by connecting a Vercel Blob store. Turns on uploads (up to 25 MB), Edit Image and deleting uploaded files. |
 | `NEXT_PUBLIC_AMAZON_TAG` | Optional Amazon Associates tag added to every "Check price" link |
 | `NEXT_PUBLIC_SITE_URL` | Used for the sitemap, robots and canonical URLs |
 
@@ -47,7 +49,7 @@ Schema changes: edit `src/db/schema.ts`, run `npm run db:generate`, and commit t
 
 ## Admin and SEO
 
-`/admin/` is a WordPress-style dashboard: Dashboard, Posts, Media, Pages, Comments, Appearance, Users, Settings and an SEO Report. Sign in at `/sign-in/` with an address listed in `ADMIN_EMAILS`.
+`/admin/` is a WordPress-style dashboard: Dashboard, Posts, Media, Pages, Products, Comments, Appearance, Users, Tools, Settings and an SEO Report. Sign in at `/sign-in/`; forgot your password? Use **Lost your password?** there.
 
 Every blog post has an SEO panel modeled on Rank Math: focus and secondary keywords, SEO title, meta description, slug, canonical URL, noindex, a Google preview, and a live 0–100 score built from 24 checks (keyword in title, meta, URL and intro, length, density, subheadings, image alt, internal and dofollow external links, title length, readability and more). The logic is in `src/lib/seo/analyze.ts` and runs the same in the browser and on the server.
 
@@ -77,6 +79,38 @@ Tools → **Redirects** adds 301 (permanent) or 302 (temporary) redirects from a
 ### Menus and widgets
 
 Appearance → **Menus** edits the header menu and any other menus (add pages, posts, categories or custom links, then drag to reorder). Appearance → **Widgets** fills the three footer columns, the footer bottom bar and an "After each post" area with text, menu, recent posts, categories or affiliate product widgets. Both start from what the site showed before, and are saved in the `options` table as JSON.
+
+### Users and roles
+
+Users → **Add New User** invites an email as an **Editor** (all posts, pages, categories, products and media) or an **Author** (writes, publishes and uploads for their own posts only; their posts still go through the SEO gate). The person then creates their account at `/sign-in/`. Administrators are the emails in `ADMIN_EMAILS` and are the only ones who see Settings, Appearance, Users and Tools. Each user can change their name and password under **Profile**. On the Users screen, **Send password reset** (or **Copy reset link** when email isn't set up) gives someone a link to choose a new password; it works for 24 hours and signs them out everywhere.
+
+### Blocks: galleries, columns and buttons
+
+The post editor's **gallery**, **columns** and **button** buttons insert these, each on its own lines:
+
+```
+[gallery columns="3"]
+![Alt text](/uploads/2022/10/photo.jpg)
+[/gallery]
+
+[columns]
+Left column (Markdown)
+[column]
+Right column
+[/columns]
+
+[button url="/best-juicers/" style="primary" align="center"]Read the guide[/button]
+```
+
+Button styles are `primary`, `secondary` and `amazon`; `url` can be a path, an https:// address or `amazon:Product Name`. Preview shows them as they'll look on the site.
+
+### Media and Edit Image
+
+With a Blob store connected, Media → **Add New Media File** (or dragging files onto the library, or **Upload files** in any media picker) uploads straight from the browser to Blob storage, so the 4.5 MB server limit doesn't apply; the limit is 25 MB per image. Select an image and choose **Edit Image** to rotate, flip, crop (free or a fixed ratio) and scale it, then save it as JPEG, WebP or PNG. The edit is saved as a new file and the original stays. Uploaded files can be given alt text and deleted; the images that shipped with the site in `public/uploads/` can't be deleted from the admin.
+
+### Import and export
+
+Tools → **Export** downloads a JSON file with posts, pages, categories, products, redirects, menus and widgets (or just posts or pages). Tools → **Import** reads that file, or a WordPress export (`.xml` from WordPress's Tools → Export) with its categories and Rank Math or Yoast SEO fields. Existing slugs are skipped unless you tick "Replace", product shortcodes are pointed at the right products, old `/wp-content/uploads/` links become `/uploads/`, and published posts that score below the SEO minimum come in as drafts. Files can be up to 4 MB.
 
 Frontmatter can also set `focus_keyword`, `secondary_keywords`, `seo_title` and `seo_description`.
 

@@ -6,6 +6,10 @@ const nextConfig: NextConfig = {
   // which skips /api (Better Auth's endpoints don't use trailing slashes).
   trailingSlash: true,
   skipTrailingSlashRedirect: true,
+  experimental: {
+    // Tools > Import sends the export file to a server action. Vercel caps request bodies at 4.5 MB.
+    serverActions: { bodySizeLimit: "4mb" },
+  },
   turbopack: {
     rules: {
       "*.css": {

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/db";
 import { posts, products } from "@/db/schema";
-import media from "@/generated/media.json";
+import { getMediaLibrary } from "@/lib/media";
 import { editPath } from "@/lib/admin-paths";
 import { productIdsIn } from "@/lib/affiliate";
 import { FlashNotices } from "../_components/ui";
@@ -29,7 +29,7 @@ export async function ProductPage({ id, searchParams }: { id?: string; searchPar
   if (id && !productId) notFound();
   const [row] = productId ? await db.select().from(products).where(eq(products.id, productId)).limit(1) : [];
   if (productId && !row) notFound();
-  const usedIn = productId ? await postsUsingProduct(productId) : [];
+  const [usedIn, media] = await Promise.all([productId ? postsUsingProduct(productId) : Promise.resolve([]), getMediaLibrary()]);
   const initial: ProductFormValues = row ? { ...row } : BLANK;
 
   return (
