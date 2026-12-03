@@ -4,10 +4,12 @@ import { getSeoSettings, siteUrl } from "@/lib/admin";
 import { getTocSettings } from "@/lib/content";
 import { saveReadingSettings, saveSeoSettings } from "../actions";
 import { FlashNotices } from "../_components/ui";
+import { requirePage } from "@/lib/permissions";
 
 export const metadata: Metadata = { title: "Settings" };
 
 export default async function SettingsPage({ searchParams }: PageProps<"/admin/settings">) {
+  await requirePage("manage_options");
   const q = await searchParams;
   const tab = q.tab === "seo" ? "seo" : q.tab === "reading" ? "reading" : "general";
   const [seo, toc] = await Promise.all([getSeoSettings(), getTocSettings()]);

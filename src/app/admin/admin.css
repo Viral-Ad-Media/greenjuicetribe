@@ -585,3 +585,28 @@
 .wa-widget-title { font-weight: 400; justify-content: flex-start; gap: 0; }
 .wa-widget-add { display: flex; gap: 6px; padding: 4px 12px 0; }
 .wa-widget-add select { flex: 1; }
+
+/* ---------- Users ---------- */
+.wa-reset-box { margin-top: 6px; padding: 8px; background: #f0f6fc; border: 1px solid #c5d9ed; color: var(--wa-text); max-width: 460px; }
+.wa-table .row-actions .wa-reset-box button.wa-btn { color: var(--wa-text); }
+.wa-table .row-actions:has(.wa-reset-box), .wa-table .row-actions:has(.wa-gate) { opacity: 1; }
+
+/* Media Library uploads and image editor */
+.wa-media-drop { position: relative; }
+.wa-media-drop.is-over::after { content: "Drop files to upload"; position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; font-size: 20px; font-weight: 600; color: var(--wa-blue); background: rgba(240, 246, 252, 0.9); border: 3px dashed var(--wa-blue); }
+.wa-upload-list { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 4px; }
+.wa-upload-list li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 10px; background: #fff; border: 1px solid var(--wa-border-light); }
+.wa-upload-list li.is-error { border-left: 4px solid #d63638; color: #d63638; }
+.wa-upload-list progress { width: 180px; }
+.wa-delete-link { color: #b32d2e; }
+.wa-imgedit .wa-modal-side { overflow: auto; padding: 16px; border-left: 1px solid var(--wa-border-light); background: #f6f7f7; }
+.wa-imgedit .wa-modal-side h3 { margin: 18px 0 6px; font-size: 14px; }
+.wa-imgedit .wa-modal-side label { display: block; margin: 8px 0 4px; font-weight: 600; }
+.wa-imgedit .wa-modal-side select, .wa-imgedit .wa-modal-side input { width: 100%; }
+.wa-imgedit-stage { display: grid; place-items: center; overflow: auto; padding: 16px; background: #f0f0f1; min-height: 0; }
+.wa-imgedit-canvas { position: relative; display: inline-block; line-height: 0; overflow: hidden; }
+.wa-imgedit-canvas canvas { max-width: 100%; max-height: calc(100vh - 220px); cursor: crosshair; touch-action: none; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2); }
+.wa-imgedit-crop { position: absolute; pointer-events: none; border: 2px dashed #fff; outline: 1px solid rgba(0, 0, 0, 0.6); box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.5); }
+.wa-imgedit-tools { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.wa-imgedit-tools .wa-btn[aria-pressed="true"] { background: #f0f6fc; border-color: var(--wa-blue); }
+@media (max-width: 782px) { .wa-imgedit .wa-modal-side { display: block; border-left: 0; } .wa-imgedit { overflow: auto; } }

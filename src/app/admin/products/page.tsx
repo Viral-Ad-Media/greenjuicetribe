@@ -7,12 +7,14 @@ import { productIdsIn } from "@/lib/affiliate";
 import { CheckAll, ConfirmButton } from "../_components/check-all";
 import { FlashNotices } from "../_components/ui";
 import { deleteProducts } from "./actions";
+import { requirePage } from "@/lib/permissions";
 
 export const metadata: Metadata = { title: "Affiliate Products" };
 
 const LAYOUT_LABEL = { horizontal: "Horizontal", card: "Card", compact: "Compact" } as const;
 
 export default async function ProductsPage({ searchParams }: PageProps<"/admin/products">) {
+  await requirePage("manage_products");
   const q = await searchParams;
   const s = typeof q.s === "string" ? q.s.trim() : "";
   const [rows, withShortcodes] = await Promise.all([

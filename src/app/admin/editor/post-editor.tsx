@@ -1,7 +1,8 @@
 "use client";
 
 import { marked } from "marked";
-import { ProductBoxes, type ProductBoxData } from "@/components/product-box";
+import { ContentBlocks } from "@/components/content-blocks";
+import type { ProductBoxData } from "@/components/product-box";
 import { splitShortcodes } from "@/lib/affiliate";
 import Link from "next/link";
 import { useActionState, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
@@ -66,6 +67,7 @@ export function PostEditor({
   categories,
   selectedCategories,
   media,
+  canUpload = false,
   otherKeywords,
   siteUrl,
   settings,
@@ -80,6 +82,7 @@ export function PostEditor({
   categories: Category[];
   selectedCategories: number[];
   media: MediaItem[];
+  canUpload?: boolean;
   otherKeywords: string[];
   siteUrl: string;
   settings: { minScore: number; mode: "block" | "warn" };
@@ -107,7 +110,7 @@ export function PostEditor({
     robotsNoindex: post?.robotsNoindex ?? false,
   });
   const [view, setView] = useState<"text" | "preview">("text");
-  const [picker, setPicker] = useState<null | "insert" | "featured" | "product">(null);
+  const [picker, setPicker] = useState<null | "insert" | "featured" | "product" | "gallery">(null);
   const [tocMode, setTocMode] = useState<"default" | "show" | "hide">(post?.tocMode ?? "default");
   const productMap = useMemo(() => new Map(products.map((p) => [p.id, p])), [products]);
   const [dirty, setDirty] = useState(false);
@@ -398,6 +401,16 @@ export function PostEditor({
                     if (name) insertAtCursor(`[Check price on Amazon](amazon:${name})`);
                   }}>amazon</button>
                   <button type="button" title="Affiliate product box" onClick={() => setPicker("product")}>product</button>
+                  <button type="button" title="Image gallery" onClick={() => setPicker("gallery")}>gallery</button>
+                  <button type="button" title="Two columns" onClick={() => insertAtCursor("\n\n[columns]\nLeft column text.\n[column]\nRight column text.\n[/columns]\n\n")}>columns</button>
+                  <button type="button" title="Button" onClick={() => {
+                    const label = prompt("Button text", "Check price on Amazon");
+                    if (!label) return;
+                    const url = prompt("Link (a page like /best-juicers/, a full https:// address, or amazon:Product Name)", "amazon:");
+                    if (!url) return;
+                    const style = url.startsWith("amazon:") ? "amazon" : "primary";
+                    insertAtCursor(`\n\n[button url="${url.replace(/"/g, "")}" style="${style}" align="center"]${label.replace(/\[|\]/g, "")}[/button]\n\n`);
+                  }}>button</button>
                   <button type="button" title="Table" onClick={() => insertAtCursor("\n| Column | Column |\n|---|---|\n| Cell | Cell |\n")}>table</button>
                 </div>
                 <label className="screen-reader-text" htmlFor="content">Content (Markdown)</label>
@@ -412,13 +425,7 @@ export function PostEditor({
               </>
             ) : (
               <div className="wa-preview">
-                {splitShortcodes(content).map((seg, i) =>
-                  seg.kind === "markdown" ? (
-                    <div key={i} dangerouslySetInnerHTML={{ __html: previewHtml(seg.text) }} />
-                  ) : (
-                    <ProductBoxes key={i} items={seg.ids.map((id) => productMap.get(id)).filter((p): p is ProductBoxData & { id: number } => !!p)} />
-                  ),
-                )}
+                <ContentBlocks segments={splitShortcodes(content)} render={previewHtml} products={productMap} className="" />
               </div>
             )}
             <div className="wa-statusbar">
@@ -600,9 +607,27 @@ export function PostEditor({
         />
       )}
 
-      {picker && picker !== "product" && (
+      {picker === "gallery" && (
         <MediaModal
           media={media}
+          canUpload={canUpload}
+          title="Create gallery"
+          button="Insert gallery"
+          withAlt
+          onClose={() => setPicker(null)}
+          onSelectMany={(items) => {
+            setPicker(null);
+            setView("text");
+            const cols = Math.min(4, Math.max(2, items.length >= 4 ? 4 : items.length));
+            insertAtCursor(`\n\n[gallery columns="${cols}"]\n${items.map(({ item, alt }) => `![${alt.replace(/[[\]]/g, "")}](${item.src})`).join("\n")}\n[/gallery]\n\n`);
+          }}
+        />
+      )}
+
+      {picker && picker !== "product" && picker !== "gallery" && (
+        <MediaModal
+          media={media}
+          canUpload={canUpload}
           title={picker === "featured" ? "Featured image" : "Add media"}
           button={picker === "featured" ? "Set featured image" : "Insert into post"}
           withAlt={picker === "insert"}

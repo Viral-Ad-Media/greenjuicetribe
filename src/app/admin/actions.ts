@@ -6,17 +6,14 @@ import { redirect } from "next/navigation";
 import { db } from "@/db";
 import { categories, postCategories, posts, redirects } from "@/db/schema";
 import { getSeoSettings, otherFocusKeywords, setOption, siteHost } from "@/lib/admin";
-import { getAdminSession } from "@/lib/auth";
+import { can } from "@/lib/auth";
+import { canEditItem, requireAction } from "@/lib/permissions";
 import { editPath, listPath } from "@/lib/admin-paths";
 import { redirectOldSlug } from "@/lib/redirects";
 import { recordRevision, type RevisionFields } from "@/lib/revisions";
 import { analyzeSeo, parseKeywords, slugify } from "@/lib/seo/analyze";
 
-async function requireAdmin() {
-  const session = await getAdminSession();
-  if (!session) throw new Error("Not authorized");
-  return session;
-}
+
 
 const RESERVED = new Set(["admin", "api", "blog", "sign-in", "sitemap.xml", "robots.txt", "uploads", "_next"]);
 
@@ -35,11 +32,12 @@ export type SaveState = {
 };
 
 export async function savePost(prev: SaveState, form: FormData): Promise<SaveState> {
-  const session = await requireAdmin();
+  const session = await requireAction("edit_posts");
 
   const id = Number(form.get("id")) || null;
   const intent = String(form.get("intent") ?? "draft"); // "draft" | "publish" | "update"
   const type = form.get("type") === "page" ? ("page" as const) : ("post" as const);
+  if (type === "page" && !can(session.role, "edit_pages")) return { error: "Sorry, your role can't edit pages." };
   const title = String(form.get("title") ?? "").trim();
   const slug = slugify(String(form.get("slug") ?? "") || title);
   if (!title) return { error: "Please add a title." };
@@ -48,11 +46,11 @@ export async function savePost(prev: SaveState, form: FormData): Promise<SaveSta
   const [clash] = await db.select({ id: posts.id }).from(posts).where(eq(posts.slug, slug)).limit(1);
   if (clash && clash.id !== id) return { error: `Another post or page already uses the permalink “/${slug}/”.` };
 
-  let current: (RevisionFields & { status: string; publishedAt: Date | null; slug: string }) | undefined;
+  let current: (RevisionFields & { status: string; publishedAt: Date | null; slug: string; type: string; authorId: string | null }) | undefined;
   if (id) {
     [current] = await db
       .select({
-        status: posts.status, publishedAt: posts.publishedAt, slug: posts.slug,
+        status: posts.status, publishedAt: posts.publishedAt, slug: posts.slug, type: posts.type, authorId: posts.authorId,
         title: posts.title, content: posts.content, excerpt: posts.excerpt,
         seoTitle: posts.seoTitle, seoDescription: posts.seoDescription, focusKeyword: posts.focusKeyword,
       })
@@ -60,6 +58,7 @@ export async function savePost(prev: SaveState, form: FormData): Promise<SaveSta
       .where(eq(posts.id, id))
       .limit(1);
     if (!current) return { error: "This item no longer exists." };
+    if (!canEditItem(session, current)) return { error: "Sorry, you can only edit your own posts." };
   }
 
   const status: "draft" | "published" =
@@ -116,7 +115,7 @@ export async function savePost(prev: SaveState, form: FormData): Promise<SaveSta
   } else {
     [{ id: postId }] = await db
       .insert(posts)
-      .values({ ...values, publishedAt: status === "published" ? new Date() : null })
+      .values({ ...values, authorId: session.user.id, publishedAt: status === "published" ? new Date() : null })
       .returning({ id: posts.id });
   }
 
@@ -140,7 +139,7 @@ export async function savePost(prev: SaveState, form: FormData): Promise<SaveSta
 /* ---------- Trash / restore / delete (row actions and bulk actions) ---------- */
 
 export async function listAction(form: FormData) {
-  await requireAdmin();
+  const session = await requireAction("edit_posts");
   const back = String(form.get("back") || "/admin/posts/");
   const safeBack = back.startsWith("/admin/") ? back : "/admin/posts/";
   // A row action button sends "trash:12"; the bulk form sends action + checked ids.
@@ -153,6 +152,17 @@ export async function listAction(form: FormData) {
     ids = [Number(i)].filter(Boolean);
   }
   if (!ids.length || !action || action === "-1") redirect(safeBack);
+
+  // Authors can only act on their own posts; anything else in the selection is skipped.
+  const owned = await db.select({ id: posts.id, type: posts.type, authorId: posts.authorId }).from(posts).where(inArray(posts.id, ids));
+  const allowed = owned.filter((r) => canEditItem(session, r)).map((r) => r.id);
+  const skipped = ids.length - allowed.length;
+  ids = allowed;
+  if (!ids.length) {
+    const url = new URL(safeBack, "http://x");
+    url.searchParams.set("error", "Sorry, you can only change your own posts.");
+    redirect(url.pathname + url.search);
+  }
 
   let message = "";
   if (action === "trash") {
@@ -167,7 +177,28 @@ export async function listAction(form: FormData) {
   } else if (action === "draft") {
     await db.update(posts).set({ status: "draft", updatedAt: new Date() }).where(inArray(posts.id, ids));
     message = `${ids.length} item${ids.length === 1 ? "" : "s"} switched to draft.`;
+  } else if (action === "add_cat" || action === "remove_cat" || action === "set_cat") {
+    // Bulk category edits (WordPress's Bulk Edit → Categories).
+    const catId = Number(form.get("bulk_cat"));
+    const [c] = catId ? await db.select().from(categories).where(eq(categories.id, catId)).limit(1) : [];
+    if (!c) {
+      const url = new URL(safeBack, "http://x");
+      url.searchParams.set("error", "Choose a category next to the Bulk actions menu, then Apply.");
+      redirect(url.pathname + url.search);
+    }
+    const postIds = owned.filter((r) => r.type === "post" && ids.includes(r.id)).map((r) => r.id);
+    if (action === "remove_cat") {
+      await db.delete(postCategories).where(and(inArray(postCategories.postId, postIds), eq(postCategories.categoryId, c.id)));
+      message = `Removed “${c.name}” from ${postIds.length} post${postIds.length === 1 ? "" : "s"}.`;
+    } else {
+      if (action === "set_cat") await db.delete(postCategories).where(inArray(postCategories.postId, postIds));
+      if (postIds.length) await db.insert(postCategories).values(postIds.map((postId) => ({ postId, categoryId: c.id }))).onConflictDoNothing();
+      message = action === "set_cat"
+        ? `${postIds.length} post${postIds.length === 1 ? " is" : "s are"} now only in “${c.name}”.`
+        : `Added ${postIds.length} post${postIds.length === 1 ? "" : "s"} to “${c.name}”.`;
+    }
   }
+  if (skipped) message += ` ${skipped} item${skipped === 1 ? " was" : "s were"} skipped because ${skipped === 1 ? "it isn't" : "they aren't"} yours.`;
   revalidatePath("/", "layout");
   const url = new URL(safeBack, "http://x");
   url.searchParams.set("message", message);
@@ -175,9 +206,11 @@ export async function listAction(form: FormData) {
 }
 
 export async function trashFromEditor(form: FormData) {
-  await requireAdmin();
+  const session = await requireAction("edit_posts");
   const id = Number(form.get("id"));
   const type = form.get("type") === "page" ? "page" : "post";
+  const [item] = id ? await db.select({ type: posts.type, authorId: posts.authorId }).from(posts).where(eq(posts.id, id)).limit(1) : [];
+  if (!item || !canEditItem(session, item)) throw new Error("Not authorized");
   if (id) await db.update(posts).set({ status: "trash", updatedAt: new Date() }).where(eq(posts.id, id));
   revalidatePath("/", "layout");
   redirect(`${listPath(type)}?message=${encodeURIComponent("1 item moved to the Trash.")}`);
@@ -186,7 +219,7 @@ export async function trashFromEditor(form: FormData) {
 /* ---------- Dashboard: Quick Draft ---------- */
 
 export async function quickDraft(form: FormData) {
-  await requireAdmin();
+  const session = await requireAction("edit_posts");
   const title = String(form.get("title") ?? "").trim();
   const content = String(form.get("content") ?? "");
   if (!title && !content.trim()) redirect("/admin/");
@@ -198,7 +231,7 @@ export async function quickDraft(form: FormData) {
     if (!row) break;
     slug = `${base}-${n}`;
   }
-  await db.insert(posts).values({ title: title || "(no title)", slug, content, type: "post", status: "draft" });
+  await db.insert(posts).values({ title: title || "(no title)", slug, content, type: "post", status: "draft", authorId: session.user.id });
   revalidatePath("/admin/");
   redirect(`/admin/?message=${encodeURIComponent("Draft saved.")}`);
 }
@@ -206,7 +239,7 @@ export async function quickDraft(form: FormData) {
 /* ---------- Categories ---------- */
 
 export async function saveCategory(form: FormData) {
-  await requireAdmin();
+  await requireAction("manage_categories");
   const id = Number(form.get("id")) || null;
   const name = String(form.get("name") ?? "").trim();
   const slug = slugify(String(form.get("slug") ?? "") || name);
@@ -232,7 +265,7 @@ export async function saveCategory(form: FormData) {
 }
 
 export async function deleteCategories(form: FormData) {
-  await requireAdmin();
+  await requireAction("manage_categories");
   const row = String(form.get("row") ?? "");
   const ids = row ? [Number(row)] : form.getAll("ids").map(Number).filter(Boolean);
   if (form.get("action") !== "delete" && !row) redirect("/admin/categories/");
@@ -249,7 +282,7 @@ export async function deleteCategories(form: FormData) {
 /* ---------- Settings ---------- */
 
 export async function saveSeoSettings(form: FormData) {
-  await requireAdmin();
+  await requireAction("manage_options");
   const n = Math.round(Number(form.get("minScore")));
   const min = Number.isFinite(n) ? Math.max(0, Math.min(100, n)) : 80;
   await setOption("seo_min_publish_score", String(min));
@@ -259,7 +292,7 @@ export async function saveSeoSettings(form: FormData) {
 }
 
 export async function saveReadingSettings(form: FormData) {
-  await requireAdmin();
+  await requireAction("manage_options");
   const min = Math.round(Number(form.get("minHeadings")));
   await setOption("toc_enabled", form.get("enabled") === "on" ? "1" : "0");
   await setOption("toc_title", String(form.get("title") ?? "").trim().slice(0, 60) || "In this article");

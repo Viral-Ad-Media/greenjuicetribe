@@ -7,7 +7,8 @@ import { db } from "@/db";
 import { postRevisions, posts } from "@/db/schema";
 import { getSeoSettings, otherFocusKeywords, siteHost } from "@/lib/admin";
 import { editPath } from "@/lib/admin-paths";
-import { getAdminSession } from "@/lib/auth";
+import { getSessionWith } from "@/lib/auth";
+import { canEditItem } from "@/lib/permissions";
 import { recordRevision, saveAutosave } from "@/lib/revisions";
 import { analyzeSeo } from "@/lib/seo/analyze";
 
@@ -24,12 +25,12 @@ export async function autosavePost(input: {
   seoDescription: string;
   focusKeyword: string;
 }): Promise<{ ok: boolean; at?: number }> {
-  const session = await getAdminSession();
+  const session = await getSessionWith("edit_posts");
   if (!session) return { ok: false };
   const id = Number(input?.id);
   if (!id) return { ok: false };
-  const [exists] = await db.select({ id: posts.id }).from(posts).where(eq(posts.id, id)).limit(1);
-  if (!exists) return { ok: false };
+  const [exists] = await db.select({ id: posts.id, type: posts.type, authorId: posts.authorId }).from(posts).where(eq(posts.id, id)).limit(1);
+  if (!exists || !canEditItem(session, exists)) return { ok: false };
   await saveAutosave(
     id,
     {
@@ -47,13 +48,14 @@ export async function autosavePost(input: {
 
 /** "Restore This Revision": copies a saved version back onto the post and records that as a new revision. */
 export async function restoreRevision(form: FormData) {
-  const session = await getAdminSession();
+  const session = await getSessionWith("edit_posts");
   if (!session) throw new Error("Not authorized");
   const revId = Number(form.get("revision"));
   const [rev] = await db.select().from(postRevisions).where(eq(postRevisions.id, revId)).limit(1);
   if (!rev) redirect("/admin/posts/");
   const [post] = await db.select().from(posts).where(eq(posts.id, rev.postId)).limit(1);
   if (!post) redirect("/admin/posts/");
+  if (!canEditItem(session, post)) throw new Error("Not authorized");
   const back = `/admin/revisions/${post.id}/?revision=${rev.id}`;
 
   const restored = {
@@ -84,6 +86,9 @@ export async function restoreRevision(form: FormData) {
 
 /** Discards the autosave (the "Dismiss" link on the editor notice). */
 export async function discardAutosave(postId: number) {
-  if (!(await getAdminSession())) return;
+  const session = await getSessionWith("edit_posts");
+  if (!session) return;
+  const [p] = await db.select({ type: posts.type, authorId: posts.authorId }).from(posts).where(eq(posts.id, Number(postId))).limit(1);
+  if (!p || !canEditItem(session, p)) return;
   await db.delete(postRevisions).where(and(eq(postRevisions.postId, Number(postId)), eq(postRevisions.kind, "autosave")));
 }

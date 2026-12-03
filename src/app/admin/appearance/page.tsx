@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { requirePage } from "@/lib/permissions";
 
 export const metadata: Metadata = { title: "Themes" };
 
-export default function ThemesPage() {
+export default async function ThemesPage() {
+  await requirePage("manage_options");
   return (
     <>
       <div className="wa-head">

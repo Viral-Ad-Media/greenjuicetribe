@@ -9,8 +9,8 @@ import {
   IconSettings, IconTools, IconUsers,
 } from "./icons";
 
-type Sub = { href: string; label: string; match?: (path: string, query: URLSearchParams) => boolean };
-type Item = { key: string; href: string; label: string; icon: React.ReactNode; match: (path: string) => boolean; sub?: Sub[]; badge?: number };
+type Sub = { href: string; label: string; match?: (path: string, query: URLSearchParams) => boolean; cap?: string };
+type Item = { key: string; href: string; label: string; icon: React.ReactNode; match: (path: string) => boolean; sub?: Sub[]; badge?: number; cap?: string };
 
 // The "Collapse menu" choice is remembered per browser.
 function subscribeFold(cb: () => void) {
@@ -31,10 +31,12 @@ function readFold() {
 
 export function AdminShell({
   user,
+  caps,
   seoAlerts,
   children,
 }: {
-  user: { name: string; email: string };
+  user: { name: string; email: string; role: string };
+  caps: string[];
   seoAlerts: number;
   children: React.ReactNode;
 }) {
@@ -68,12 +70,12 @@ export function AdminShell({
       sub: [
         { href: "/admin/posts/", label: "All Posts", match: (p) => p === "/admin/posts/" || p.startsWith("/admin/posts/edit/") },
         { href: "/admin/posts/new/", label: "Add New Post" },
-        { href: "/admin/categories/", label: "Categories" },
+        { href: "/admin/categories/", label: "Categories", cap: "manage_categories" },
       ],
     },
-    { key: "media", href: "/admin/media/", label: "Media", icon: <IconMedia />, match: (p) => p.startsWith("/admin/media"), sub: [{ href: "/admin/media/", label: "Library" }] },
+    { key: "media", href: "/admin/media/", label: "Media", icon: <IconMedia />, cap: "upload_files", match: (p) => p.startsWith("/admin/media"), sub: [{ href: "/admin/media/", label: "Library" }] },
     {
-      key: "pages", href: "/admin/pages/", label: "Pages", icon: <IconPage />,
+      key: "pages", href: "/admin/pages/", label: "Pages", icon: <IconPage />, cap: "edit_pages",
       match: (p) => p.startsWith("/admin/pages"),
       sub: [
         { href: "/admin/pages/", label: "All Pages", match: (p) => p === "/admin/pages/" || p.startsWith("/admin/pages/edit/") },
@@ -81,16 +83,16 @@ export function AdminShell({
       ],
     },
     {
-      key: "products", href: "/admin/products/", label: "Products", icon: <IconCart />,
+      key: "products", href: "/admin/products/", label: "Products", icon: <IconCart />, cap: "manage_products",
       match: (p) => p.startsWith("/admin/products"),
       sub: [
         { href: "/admin/products/", label: "All Products", match: (p) => p === "/admin/products/" || p.startsWith("/admin/products/edit/") },
         { href: "/admin/products/new/", label: "Add New Product" },
       ],
     },
-    { key: "comments", href: "/admin/comments/", label: "Comments", icon: <IconComment />, match: (p) => p.startsWith("/admin/comments") },
+    { key: "comments", href: "/admin/comments/", label: "Comments", icon: <IconComment />, match: (p) => p.startsWith("/admin/comments"), cap: "edit_others_posts" },
     {
-      key: "appearance", href: "/admin/appearance/", label: "Appearance", icon: <IconBrush />, match: (p) => p.startsWith("/admin/appearance"),
+      key: "appearance", href: "/admin/appearance/", label: "Appearance", icon: <IconBrush />, cap: "manage_options", match: (p) => p.startsWith("/admin/appearance"),
       sub: [
         { href: "/admin/appearance/", label: "Themes" },
         { href: "/admin/appearance/menus/", label: "Menus" },
@@ -99,12 +101,25 @@ export function AdminShell({
       ],
     },
     {
-      key: "tools", href: "/admin/redirects/", label: "Tools", icon: <IconTools />, match: (p) => p.startsWith("/admin/redirects"),
-      sub: [{ href: "/admin/redirects/", label: "Redirects" }],
+      key: "tools", href: "/admin/redirects/", label: "Tools", icon: <IconTools />, cap: "manage_options",
+      match: (p) => p.startsWith("/admin/redirects") || p.startsWith("/admin/tools"),
+      sub: [
+        { href: "/admin/redirects/", label: "Redirects" },
+        { href: "/admin/tools/import/", label: "Import" },
+        { href: "/admin/tools/export/", label: "Export" },
+      ],
     },
-    { key: "users", href: "/admin/users/", label: "Users", icon: <IconUsers />, match: (p) => p.startsWith("/admin/users"), sub: [{ href: "/admin/users/", label: "All Users" }] },
     {
-      key: "settings", href: "/admin/settings/", label: "Settings", icon: <IconSettings />, match: (p) => p.startsWith("/admin/settings"),
+      key: "users", href: caps.includes("manage_options") ? "/admin/users/" : "/admin/profile/", label: caps.includes("manage_options") ? "Users" : "Profile", icon: <IconUsers />,
+      match: (p) => p.startsWith("/admin/users") || p.startsWith("/admin/profile"),
+      sub: [
+        { href: "/admin/users/", label: "All Users", cap: "manage_options" },
+        { href: "/admin/users/new/", label: "Add New User", cap: "manage_options" },
+        { href: "/admin/profile/", label: "Profile" },
+      ],
+    },
+    {
+      key: "settings", href: "/admin/settings/", label: "Settings", icon: <IconSettings />, cap: "manage_options", match: (p) => p.startsWith("/admin/settings"),
       sub: [
         { href: "/admin/settings/", label: "General", match: (p, q) => p === "/admin/settings/" && !q.get("tab") },
         { href: "/admin/settings/?tab=reading", label: "Reading", match: (p, q) => p === "/admin/settings/" && q.get("tab") === "reading" },
@@ -113,9 +128,12 @@ export function AdminShell({
     },
     {
       key: "seo", href: "/admin/seo/", label: "SEO Report", icon: <IconChart />, match: (p) => p.startsWith("/admin/seo"), badge: seoAlerts,
-      sub: [{ href: "/admin/seo/", label: "Content Analysis" }, { href: "/admin/settings/?tab=seo", label: "Publishing Rules" }],
+      sub: [{ href: "/admin/seo/", label: "Content Analysis" }, { href: "/admin/settings/?tab=seo", label: "Publishing Rules", cap: "manage_options" }],
     },
   ];
+  const visible = items
+    .filter((it) => !it.cap || caps.includes(it.cap))
+    .map((it) => ({ ...it, sub: it.sub?.filter((x) => !x.cap || caps.includes(x.cap)) }));
 
   function toggleFold() {
     try {
@@ -153,8 +171,9 @@ export function AdminShell({
                 <div className="wa-bar-who">
                   <div style={{ color: "#fff" }}>{user.name || user.email}</div>
                   <div>{user.email}</div>
+                  <div>{user.role}</div>
                 </div>
-                <Link href="/admin/users/" onClick={() => setUserOpen(false)}>Edit Profile</Link>
+                <Link href="/admin/profile/" onClick={() => setUserOpen(false)}>Edit Profile</Link>
                 <button
                   type="button"
                   onClick={async () => {
@@ -172,11 +191,11 @@ export function AdminShell({
 
       <nav className="wa-menu" aria-label="Main menu">
         <ul>
-          {items.map((it, i) => {
+          {visible.map((it) => {
             const current = it.match(path);
             return (
               <li key={it.key} className={`wa-menu-item${current ? " is-current" : ""}${it.sub ? " has-sub" : ""}`}>
-                {i === 1 || i === 5 ? <div className="wa-menu-sep" /> : null}
+                {it.key === "posts" || it.key === "comments" || (it.key === "users" && !caps.includes("edit_others_posts")) ? <div className="wa-menu-sep" /> : null}
                 <Link href={it.href} className="wa-menu-top" aria-current={current ? "page" : undefined}>
                   <span className="wa-ico">{it.icon}</span>
                   <span className="wa-menu-label">

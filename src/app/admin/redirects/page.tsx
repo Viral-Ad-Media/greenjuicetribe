@@ -8,12 +8,14 @@ import { categoryHref } from "@/lib/content";
 import { CheckAll, ConfirmButton } from "../_components/check-all";
 import { FlashNotices, wpDate } from "../_components/ui";
 import { deleteRedirects, saveRedirect } from "./actions";
+import { requirePage } from "@/lib/permissions";
 
 export const metadata: Metadata = { title: "Redirects" };
 
 const BUILT_IN = new Set(["/", "/blog/"]);
 
 export default async function RedirectsPage({ searchParams }: PageProps<"/admin/redirects">) {
+  await requirePage("manage_options");
   const q = await searchParams;
   const s = typeof q.s === "string" ? q.s.trim().toLowerCase() : "";
   const editId = Number(q.edit) || null;

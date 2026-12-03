@@ -4,10 +4,12 @@ import { db } from "@/db";
 import { products } from "@/db/schema";
 import { getMenusConfig, getWidgetsConfig } from "@/lib/content";
 import { WidgetEditor } from "./widget-editor";
+import { requirePage } from "@/lib/permissions";
 
 export const metadata: Metadata = { title: "Widgets" };
 
 export default async function WidgetsPage() {
+  await requirePage("manage_options");
   const [widgets, menus, prods] = await Promise.all([
     getWidgetsConfig(),
     getMenusConfig(),

@@ -6,10 +6,10 @@ import { redirect } from "next/navigation";
 import { db } from "@/db";
 import { products } from "@/db/schema";
 import { safeColor } from "@/lib/affiliate";
-import { getAdminSession } from "@/lib/auth";
+import { getSessionWith } from "@/lib/auth";
 
 async function requireAdmin() {
-  if (!(await getAdminSession())) throw new Error("Not authorized");
+  if (!(await getSessionWith("manage_products"))) throw new Error("Not authorized");
 }
 
 const pick = <T extends string>(v: FormDataEntryValue | null, allowed: readonly T[], fallback: T): T =>

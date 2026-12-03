@@ -4,10 +4,12 @@ import { db } from "@/db";
 import { posts } from "@/db/schema";
 import { categoryHref, getAllCategories, getMenusConfig } from "@/lib/content";
 import { MenuEditor } from "./menu-editor";
+import { requirePage } from "@/lib/permissions";
 
 export const metadata: Metadata = { title: "Menus" };
 
 export default async function MenusPage() {
+  await requirePage("manage_options");
   const [config, rows, cats] = await Promise.all([
     getMenusConfig(),
     db.select({ slug: posts.slug, title: posts.title, type: posts.type }).from(posts).where(and(eq(posts.status, "published"))).orderBy(desc(posts.publishedAt)),
