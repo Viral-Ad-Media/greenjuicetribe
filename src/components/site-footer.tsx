@@ -1,39 +1,39 @@
-import Link from "next/link";
+import type { RenderedWidget } from "@/lib/content";
+import { FooterWidget } from "./widgets";
 
-export function SiteFooter() {
+/** The footer. Each column and the bottom bar is a widget area (Appearance → Widgets). */
+export function SiteFooter({ columns, bottom }: { columns: RenderedWidget[][]; bottom: RenderedWidget[] }) {
+  const used = columns.filter((c) => c.length > 0);
   return (
     <footer className="mt-24 bg-leaf-900 text-leaf-50">
-      <div className="mx-auto grid max-w-6xl gap-10 px-4 py-14 sm:grid-cols-3">
-        <div>
-          <p className="font-display text-2xl font-extrabold">Green Juice Tribe</p>
-          <p className="mt-3 text-sm leading-relaxed text-leaf-100/80">
-            Juicer and blender guides, green juice recipes and smoothie tips for people who want to drink more plants.
-          </p>
+      {used.length > 0 && (
+        <div className={`mx-auto grid max-w-6xl gap-10 px-4 py-14 ${used.length >= 3 ? "sm:grid-cols-3" : used.length === 2 ? "sm:grid-cols-2" : ""}`}>
+          {columns.map((col, i) =>
+            col.length ? (
+              <div key={i} className="space-y-8">
+                {col.map((w, j) => <FooterWidget key={w.id} w={w} brand={i === 0 && j === 0} />)}
+              </div>
+            ) : null,
+          )}
         </div>
-        <div>
-          <p className="text-sm font-bold uppercase tracking-wider text-leaf-300">Explore</p>
-          <ul className="mt-3 space-y-2 text-sm">
-            <li><Link href="/juicers/" className="hover:text-white">Juicers</Link></li>
-            <li><Link href="/blenders/" className="hover:text-white">Blenders</Link></li>
-            <li><Link href="/green-juice-recipe/" className="hover:text-white">Green juice recipes</Link></li>
-            <li><Link href="/comparisons/" className="hover:text-white">Comparisons</Link></li>
-          </ul>
+      )}
+      {bottom.length > 0 && (
+        <div className="border-t border-white/10">
+          <div className="footer-text mx-auto max-w-6xl space-y-2 px-4 py-5 text-xs text-leaf-100/70">
+            {bottom.map((w) => (
+              <div key={w.id}>
+                {w.title && <p className="font-semibold text-leaf-100">{w.title}</p>}
+                {w.type === "text" && <div dangerouslySetInnerHTML={{ __html: w.html }} />}
+                {w.type === "links" && (
+                  <ul className="flex flex-wrap gap-x-4 gap-y-1">
+                    {w.links.map((l) => <li key={l.id}><a href={l.href} className="hover:text-white">{l.label}</a></li>)}
+                  </ul>
+                )}
+              </div>
+            ))}
+          </div>
         </div>
-        <div>
-          <p className="text-sm font-bold uppercase tracking-wider text-leaf-300">About</p>
-          <ul className="mt-3 space-y-2 text-sm">
-            <li><Link href="/about/" className="hover:text-white">About us</Link></li>
-            <li><Link href="/affiliate-disclosure/" className="hover:text-white">Affiliate disclosure</Link></li>
-            <li><Link href="/privacy-policy/" className="hover:text-white">Privacy policy</Link></li>
-          </ul>
-        </div>
-      </div>
-      <div className="border-t border-white/10">
-        <p className="mx-auto max-w-6xl px-4 py-5 text-xs text-leaf-100/70">
-          © {new Date().getFullYear()} Green Juice Tribe. As an Amazon Associate we may earn from qualifying purchases.
-          Content is for general information and isn&apos;t medical advice.
-        </p>
-      </div>
+      )}
     </footer>
   );
 }

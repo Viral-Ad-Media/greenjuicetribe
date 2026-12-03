@@ -4,7 +4,8 @@ import { PostCard } from "@/components/post-card";
 import { ProductBoxes } from "@/components/product-box";
 import { ReadingProgress, TableOfContents } from "@/components/toc";
 import { splitShortcodes } from "@/lib/affiliate";
-import { categoryHref, type PostWithCategories, type TocSettings } from "@/lib/content";
+import { categoryHref, type PostWithCategories, type RenderedWidget, type TocSettings } from "@/lib/content";
+import { AfterPostWidgets } from "@/components/widgets";
 import { createArticleRenderer, readingMinutes } from "@/lib/markdown";
 import type { Product } from "@/db/schema";
 
@@ -15,11 +16,13 @@ export function ArticleView({
   related,
   products,
   toc: tocSettings,
+  afterPost = [],
 }: {
   post: PostWithCategories;
   related: PostWithCategories[];
   products: Map<number, Product>;
   toc: TocSettings;
+  afterPost?: RenderedWidget[];
 }) {
   const isPost = post.type === "post";
   const renderer = createArticleRenderer();
@@ -99,6 +102,7 @@ export function ArticleView({
             </p>
           )}
           {body}
+          {isPost && <AfterPostWidgets widgets={afterPost} />}
         </div>
       </div>
 

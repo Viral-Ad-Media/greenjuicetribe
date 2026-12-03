@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ArticleView } from "@/components/article-view";
 import { CategoryView } from "@/components/category-view";
-import { getCategory, getPostsInCategory, getProductsFor, getPublishedBySlug, getRelatedPosts, getTocSettings } from "@/lib/content";
+import { followRedirect } from "@/lib/redirects";
+import { getCategory, getPostsInCategory, getProductsFor, getPublishedBySlug, getRelatedPosts, getSiteChrome, getTocSettings } from "@/lib/content";
 
 export const revalidate = 86400;
 
@@ -47,15 +48,18 @@ export async function generateMetadata({ params }: PageProps<"/[slug]">): Promis
 
 export default async function SlugPage({ params }: PageProps<"/[slug]">) {
   const { slug } = await params;
+  // Redirects from Tools → Redirects win, like the Redirection plugin.
+  await followRedirect(slug);
   const r = await resolve(slug);
   if (!r) notFound();
   if (r.kind === "category") {
     return <CategoryView category={r.category} posts={await getPostsInCategory(r.category.id)} />;
   }
-  const [related, products, toc] = await Promise.all([
+  const [related, products, toc, chrome] = await Promise.all([
     r.post.type === "post" ? getRelatedPosts(r.post) : Promise.resolve([]),
     getProductsFor(r.post.content),
     getTocSettings(),
+    getSiteChrome(),
   ]);
-  return <ArticleView post={r.post} related={related} products={products} toc={toc} />;
+  return <ArticleView post={r.post} related={related} products={products} toc={toc} afterPost={chrome.areas["after-post"]} />;
 }

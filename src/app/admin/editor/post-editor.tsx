@@ -8,7 +8,8 @@ import { useActionState, useCallback, useDeferredValue, useEffect, useMemo, useR
 import type { Category } from "@/db/schema";
 import { analyzeSeo, countWords, slugify } from "@/lib/seo/analyze";
 import { savePost, trashFromEditor, type SaveState } from "../actions";
-import { IconCalendar, IconEye, IconKey, IconMedia, IconPin } from "../_components/icons";
+import { autosavePost, discardAutosave } from "../revisions/actions";
+import { IconCalendar, IconClock, IconEye, IconKey, IconMedia, IconPin } from "../_components/icons";
 import { SeoBadge } from "../_components/ui";
 import { MediaModal, type MediaItem } from "./media-modal";
 import { ProductPicker } from "./product-picker";
@@ -34,6 +35,21 @@ export type EditorPost = {
 };
 
 const dateFmt = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" });
+const timeFmt = new Intl.DateTimeFormat("en-US", { timeStyle: "short" });
+
+/** How often the editor autosaves while there are unsaved changes (WordPress uses 60 seconds). */
+const AUTOSAVE_MS = 60_000;
+
+export type AutosaveData = {
+  savedAt: Date;
+  title: string;
+  content: string;
+  excerpt: string;
+  seoTitle: string;
+  seoDescription: string;
+  focusKeyword: string;
+};
+type LocalBackup = Omit<AutosaveData, "savedAt"> & { savedAt: number };
 
 function previewHtml(md: string) {
   const html = marked.parse(md.replace(/\]\(amazon:([^)]+)\)/g, (_, q: string) => `](https://www.amazon.com/s?k=${encodeURIComponent(q.trim())})`), {
@@ -56,6 +72,8 @@ export function PostEditor({
   flash,
   products,
   tocDefault,
+  revisions = 0,
+  autosave,
 }: {
   type: "post" | "page";
   post?: EditorPost;
@@ -68,6 +86,8 @@ export function PostEditor({
   flash?: string;
   products: (ProductBoxData & { id: number })[];
   tocDefault: boolean;
+  revisions?: number;
+  autosave?: AutosaveData | null;
 }) {
   const [state, formAction, pending] = useActionState<SaveState, FormData>(savePost, {});
   const [title, setTitle] = useState(post?.title ?? "");
@@ -115,6 +135,67 @@ export function PostEditor({
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
   }, [dirty]);
+
+  /* ---------- Autosave ---------- */
+  // Saved posts autosave to the server (a separate copy; the live post never changes).
+  // New posts that haven't been saved yet keep a backup in this browser, like WordPress does.
+  const backupKey = `wa-backup-new-${type}`;
+  const [autosaveOffer, setAutosaveOffer] = useState<AutosaveData | null>(autosave ?? null);
+  const [backupOffer, setBackupOffer] = useState<LocalBackup | null>(null);
+  const [autosavedAt, setAutosavedAt] = useState<number | null>(null);
+  const latest = useRef({ title, content, excerpt, seo });
+  const changeTick = useRef(0);
+  useEffect(() => {
+    latest.current = { title, content, excerpt, seo };
+    changeTick.current++;
+  }, [title, content, excerpt, seo]);
+
+  useEffect(() => {
+    try {
+      if (post) {
+        // The post was just created from a new-post screen, so that screen's backup is no longer needed.
+        if (flash) localStorage.removeItem(backupKey);
+        return;
+      }
+      const raw = localStorage.getItem(backupKey);
+      if (raw) {
+        const b = JSON.parse(raw) as LocalBackup;
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- reads browser storage once after mount
+        if (b && (b.title || b.content)) setBackupOffer(b);
+      }
+    } catch {}
+  }, [post, flash, backupKey]);
+
+  useEffect(() => {
+    if (!dirty) return;
+    let savedTick = -1;
+    const timer = window.setInterval(async () => {
+      if (savedTick === changeTick.current) return;
+      savedTick = changeTick.current;
+      const { title: t, content: c, excerpt: x, seo: s } = latest.current;
+      if (!post) {
+        try {
+          const b: LocalBackup = { savedAt: Date.now(), title: t, content: c, excerpt: x, seoTitle: s.seoTitle, seoDescription: s.seoDescription, focusKeyword: s.focusKeyword };
+          localStorage.setItem(backupKey, JSON.stringify(b));
+          setAutosavedAt(b.savedAt);
+        } catch {}
+        return;
+      }
+      try {
+        const r = await autosavePost({ id: post.id, title: t, content: c, excerpt: x, seoTitle: s.seoTitle, seoDescription: s.seoDescription, focusKeyword: s.focusKeyword });
+        if (r.ok && r.at) setAutosavedAt(r.at);
+      } catch {}
+    }, AUTOSAVE_MS);
+    return () => window.clearInterval(timer);
+  }, [dirty, post, backupKey]);
+
+  function applyVersion(v: Omit<AutosaveData, "savedAt">) {
+    setTitle(v.title);
+    setContent(v.content);
+    setExcerpt(v.excerpt);
+    setSeo((s) => ({ ...s, seoTitle: v.seoTitle, seoDescription: v.seoDescription, focusKeyword: v.focusKeyword }));
+    setDirty(true);
+  }
 
   const deferredContent = useDeferredValue(content);
   const result = useMemo(
@@ -199,6 +280,30 @@ export function PostEditor({
       {state.message && !pending && (
         <div className="wa-notice wa-notice-success" role="status">
           <p>{state.message} {isPublished && <a href={`/${effectiveSlug}/`} target="_blank" rel="noopener">View {noun.toLowerCase()}</a>}</p>
+        </div>
+      )}
+      {autosaveOffer && post && (
+        <div className="wa-notice wa-notice-warning">
+          <p>
+            There is an autosave of this {noun.toLowerCase()} that is more recent than the version below ({dateFmt.format(autosaveOffer.savedAt)} UTC).{" "}
+            <button type="button" className="wa-link-btn" onClick={() => { applyVersion(autosaveOffer); setAutosaveOffer(null); }}>Restore the autosave</button>
+            {" · "}
+            <Link href={`/admin/revisions/${post.id}/`}>Compare it first</Link>
+            {" · "}
+            <button type="button" className="wa-link-btn" onClick={() => { setAutosaveOffer(null); void discardAutosave(post.id); }}>Dismiss</button>
+          </p>
+          <p className="description" style={{ marginTop: 0 }}>Restoring fills in the editor. Nothing changes on the site until you save.</p>
+        </div>
+      )}
+      {backupOffer && !post && (
+        <div className="wa-notice wa-notice-warning">
+          <p>
+            The backup of an unsaved {noun.toLowerCase()} in this browser is different from the version below
+            {backupOffer.title ? <> (“{backupOffer.title}”)</> : null}.{" "}
+            <button type="button" className="wa-link-btn" onClick={() => { applyVersion(backupOffer); setBackupOffer(null); }}>Restore the backup</button>
+            {" · "}
+            <button type="button" className="wa-link-btn" onClick={() => { setBackupOffer(null); try { localStorage.removeItem(backupKey); } catch {} }}>Dismiss</button>
+          </p>
         </div>
       )}
       {state.warning && !pending && <div className="wa-notice wa-notice-warning"><p>{state.warning}</p></div>}
@@ -318,7 +423,15 @@ export function PostEditor({
             )}
             <div className="wa-statusbar">
               <span>Word count: {words.toLocaleString()}</span>
-              <span>{dirty ? "Unsaved changes" : post ? `Last edited ${dateFmt.format(post.updatedAt)} UTC` : "Not saved yet"}</span>
+              <span>
+                {dirty
+                  ? autosavedAt
+                    ? `${post ? "Draft autosaved" : "Backed up in this browser"} at ${timeFmt.format(autosavedAt)}`
+                    : "Unsaved changes"
+                  : post
+                    ? `Last edited ${dateFmt.format(post.updatedAt)} UTC`
+                    : "Not saved yet"}
+              </span>
             </div>
           </div>
 
@@ -370,6 +483,12 @@ export function PostEditor({
                 <div className="wa-pub-row"><IconKey /> Status: <b>{isPublished ? "Published" : "Draft"}</b></div>
                 <div className="wa-pub-row"><IconEye /> Visibility: <b>{seo.robotsNoindex ? "Public, noindex" : "Public"}</b></div>
                 <div className="wa-pub-row"><IconCalendar /> {publishedOn ? <>Published on: <b>{publishedOn}</b></> : <>Publish <b>immediately</b></>}</div>
+                {post && (
+                  <div className="wa-pub-row">
+                    <IconClock /> Revisions: <b>{revisions + (state.savedAt ? 1 : 0)}</b>{" "}
+                    {revisions > 0 && <Link href={`/admin/revisions/${post.id}/`}>Browse</Link>}
+                  </div>
+                )}
                 <div className="wa-pub-row">
                   <IconPin /> SEO: <SeoBadge score={seo.focusKeyword.trim() ? result.score : null} title="Live SEO score" />
                 </div>
