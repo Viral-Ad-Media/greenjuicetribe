@@ -1,6 +1,11 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  images: {
+    // Vercel bills each generated image variant. Keep a variant for 31 days once it has
+    // been made. The default is far shorter, so the same images were regenerated all month.
+    minimumCacheTTL: 2678400,
+  },
   // WordPress used trailing slashes; keep the same URLs so existing links and rankings carry over.
   // Links render with a trailing slash. The redirect itself is the first entry in redirects() below,
   // which skips /api (Better Auth's endpoints don't use trailing slashes).
