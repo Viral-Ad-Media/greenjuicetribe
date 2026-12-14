@@ -28,9 +28,10 @@ const nextConfig: NextConfig = {
       // Add the trailing slash to page URLs requested without one. This is a config redirect
       // rather than a Proxy because a Proxy runs a function on every request, including pages
       // served from the CDN. Skips files (a dot in the last segment), the Better Auth API
-      // (its client calls paths without a slash) and static assets.
+      // (its client calls paths without a slash), static assets and the generated share images
+      // (…/opengraph-image-abc123), whose URLs Next writes into og:image without a slash.
       {
-        source: "/:path((?!api/|_next/|uploads/)(?:[^/]+/)*[^/.]+(?!/))",
+        source: "/:path((?!api/|_next/|uploads/)(?!(?:[^/]+/)*(?:opengraph|twitter)-image(?:-\\w+)?$)(?:[^/]+/)*[^/.]+(?!/))",
         destination: "/:path/",
         permanent: true,
       },

@@ -4,7 +4,7 @@ import { db } from "@/db";
 import { options, posts, type Post } from "@/db/schema";
 import { analyzeSeo, SEO_DEFAULT_MIN_PUBLISH_SCORE, type SeoResult } from "@/lib/seo/analyze";
 
-export const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://greenjuicetribe.com").replace(/\/$/, "");
+export const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || "https://www.greenjuicetribe.com").replace(/\/$/, "");
 export const siteHost = siteUrl.replace(/^https?:\/\/(www\.)?/, "");
 
 /* ---------- options (like wp_options) ---------- */

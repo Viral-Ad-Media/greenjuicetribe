@@ -37,12 +37,22 @@ export async function generateMetadata({ params }: PageProps<"/[slug]">): Promis
     description,
     alternates: { canonical: p.canonicalUrl?.trim() || `/${slug}/` },
     robots: p.robotsNoindex ? { index: false, follow: true } : undefined,
+    // The share image is the branded card from ./opengraph-image.tsx (title + featured image).
     openGraph: {
+      siteName: "Green Juice Tribe",
       type: p.type === "post" ? "article" : "website",
+      url: `/${slug}/`,
       title,
       description,
-      images: p.featuredImage ? [p.featuredImage] : undefined,
+      ...(p.type === "post" && p.publishedAt
+        ? {
+            publishedTime: p.publishedAt.toISOString(),
+            modifiedTime: p.updatedAt.toISOString(),
+            section: p.categories[0]?.name,
+          }
+        : {}),
     },
+    twitter: { card: "summary_large_image", title, description },
   };
 }
 
