@@ -67,7 +67,7 @@ export function createArticleRenderer() {
       transformTags: {
         a: (tagName, attribs) => {
           const href = attribs.href ?? "";
-          const host = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://greenjuicetribe.com").replace(/^https?:\/\/(www\.)?/, "").replace(/\/.*$/, "");
+          const host = (process.env.NEXT_PUBLIC_SITE_URL || "https://www.greenjuicetribe.com").replace(/^https?:\/\/(www\.)?/, "").replace(/\/.*$/, "");
           const external = /^https?:\/\//.test(href) && !href.replace(/^https?:\/\/(www\.)?/, "").startsWith(host);
           if (!external) return { tagName, attribs };
           // Affiliate links stay nofollow/sponsored. Other external links (sources, studies) are

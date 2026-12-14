@@ -15,7 +15,8 @@
     "vercel-build": "drizzle-kit migrate && tsx scripts/seed.ts --if-empty && tsx scripts/seo-upgrade.ts && next build",
     "seo:audit": "tsx scripts/seo-audit.ts",
     "seo:upgrade": "tsx scripts/seo-upgrade.ts",
-    "media:manifest": "tsx scripts/media-manifest.ts"
+    "media:manifest": "tsx scripts/media-manifest.ts",
+    "icons": "tsx scripts/make-icons.ts"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.2.0",
@@ -29,7 +30,8 @@
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "sanitize-html": "^2.18.2",
-    "server-only": "^0.0.1"
+    "server-only": "^0.0.1",
+    "sharp": "^0.35.6"
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",
